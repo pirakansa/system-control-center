@@ -1,0 +1,75 @@
+version: 1
+
+vars:
+  PROJECT_NAME: "system-control-center"
+
+tasks:
+  build:
+    run: cargo build --locked
+    desc: Build debug artifacts
+
+  run:
+    run: RUST_LOG=debug cargo run
+    desc: Run the system-control-center binary
+
+  fmt:
+    run: cargo fmt --all
+    desc: Format Rust code
+
+  fmt-check:
+    run: cargo fmt --all -- --check
+    desc: Check Rust formatting
+
+  clippy:
+    run: cargo clippy --all-targets -- -D warnings
+    desc: Run clippy with warnings denied
+
+  check:
+    depends_on: [fmt-check, clippy]
+    desc: Run all lint checks
+
+  test:
+    depends_on: [check, build]
+    run: cargo test --all
+    desc: Run test suite
+# cargo install cargo-audit
+  vulnerability:
+    run: cargo audit
+    desc: Scan dependencies for known vulnerabilities
+
+  clean:
+    run: cargo clean
+    desc: Clean build artifacts
+
+  linux-x86_64:
+    run: cargo build --release --target x86_64-unknown-linux-gnu
+    desc: Build release binary for Linux x86_64
+
+  linux-arm64:
+    run: |
+      command -v aarch64-linux-gnu-gcc >/dev/null || {
+        echo "aarch64-linux-gnu-gcc is required for Linux arm64 release builds."
+        echo "Rebuild the devcontainer or install gcc-aarch64-linux-gnu."
+        exit 127
+      }
+      cargo build --release --target aarch64-unknown-linux-gnu
+    desc: Build release binary for Linux arm64
+
+  release-build:
+    depends_on: [linux-x86_64, linux-arm64]
+    desc: Build all release targets
+
+  release-archives:
+    depends_on: [release-build]
+    run: |
+      tar --create --gzip --directory=target/x86_64-unknown-linux-gnu/release --file=./${{ .vars.PROJECT_NAME }}_linux-x86_64.tar.gz ${{ .vars.PROJECT_NAME }}
+      tar --create --gzip --directory=target/aarch64-unknown-linux-gnu/release --file=./${{ .vars.PROJECT_NAME }}_linux-arm64.tar.gz ${{ .vars.PROJECT_NAME }}
+    desc: Archive release binaries
+
+  release:
+    depends_on: [release-archives]
+    desc: Build and archive all release artifacts
+
+  ci:
+    depends_on: [check, test, build]
+    desc: Run CI-equivalent checks
