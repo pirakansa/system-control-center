@@ -2,13 +2,29 @@ version: 1
 
 vars:
   PROJECT_NAME: "system-control-center"
+  ASSETS_DIR: "src/assets"
+  NOTO_SANS_JP_FONT: "NotoSansCJKjp-Regular.otf"
+  NOTO_SANS_JP_URL: "https://github.com/notofonts/noto-cjk/raw/refs/heads/main/Sans/OTF/Japanese"
 
 tasks:
+  assets:
+    run: |
+      mkdir -p "${{ .vars.ASSETS_DIR }}"
+      if [ ! -f "${{ .vars.ASSETS_DIR }}/${{ .vars.NOTO_SANS_JP_FONT }}" ]; then
+        echo "Downloading Noto Sans CJK JP Regular font..."
+        curl -L --fail -o "${{ .vars.ASSETS_DIR }}/${{ .vars.NOTO_SANS_JP_FONT }}" "${{ .vars.NOTO_SANS_JP_URL }}/${{ .vars.NOTO_SANS_JP_FONT }}"
+      else
+        echo "Noto Sans CJK JP Regular font already exists at ${{ .vars.ASSETS_DIR }}/${{ .vars.NOTO_SANS_JP_FONT }}"
+      fi
+    desc: Fetch required GUI assets
+
   build:
+    depends_on: [assets]
     run: cargo build --locked
     desc: Build debug artifacts
 
   run:
+    depends_on: [assets]
     run: RUST_LOG=debug cargo run
     desc: Run the system-control-center binary
 
@@ -21,6 +37,7 @@ tasks:
     desc: Check Rust formatting
 
   clippy:
+    depends_on: [assets]
     run: cargo clippy --all-targets -- -D warnings
     desc: Run clippy with warnings denied
 
@@ -42,10 +59,12 @@ tasks:
     desc: Clean build artifacts
 
   linux-x86_64:
+    depends_on: [assets]
     run: cargo build --release --target x86_64-unknown-linux-gnu
     desc: Build release binary for Linux x86_64
 
   linux-arm64:
+    depends_on: [assets]
     run: |
       command -v aarch64-linux-gnu-gcc >/dev/null || {
         echo "aarch64-linux-gnu-gcc is required for Linux arm64 release builds."

@@ -2,6 +2,7 @@
 # Rust build artifacts
 /target
 **/*.rs.bk
+src/assets/NotoSansCJKjp-Regular.otf
 
 # OS/editor
 .DS_Store

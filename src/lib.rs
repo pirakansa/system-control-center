@@ -1,6 +1,8 @@
 use eframe::egui;
 use std::sync::Arc;
 
+pub mod fonts;
+
 pub const APP_ID: &str = "system-control-center";
 pub const APP_TITLE: &str = "System Control Center";
 pub const STATUS_LABEL: &str = "System control center is running.";

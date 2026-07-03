@@ -1,6 +1,6 @@
 use eframe::egui;
 use system_control_center::{
-    native_options, SystemControlCenterApp, APP_ID, APP_TITLE, CURSOR_PRIMING_ICON,
+    fonts, native_options, SystemControlCenterApp, APP_ID, APP_TITLE, CURSOR_PRIMING_ICON,
     INITIAL_CONFIRMATION, REQUIRED_MAX_TEXTURE_DIMENSION_2D,
 };
 
@@ -68,4 +68,9 @@ fn it_primes_cursor_once_after_pointer_position_is_known() {
 #[test]
 fn it_uses_a_non_default_cursor_for_priming() {
     assert_ne!(CURSOR_PRIMING_ICON, egui::CursorIcon::Default);
+}
+
+#[test]
+fn it_exposes_the_embedded_japanese_font_id() {
+    assert_eq!(fonts::JAPANESE_FONT_ID, "noto_sans_cjk_jp");
 }

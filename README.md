@@ -2,6 +2,7 @@
 
 This repository contains a small desktop system control center built with `egui`/`eframe`.
 It currently shows a status label and a button that confirms control actions.
+The build fetches Noto Sans CJK JP locally so Japanese UI text can render consistently.
 
 ## Setup
 
@@ -27,6 +28,7 @@ vorbere run build
 
 - `src/lib.rs`: egui application state and UI
 - `src/main.rs`: native eframe startup
+- `src/assets/`: local GUI assets fetched by development tasks
 - `tests/`: smoke tests for public app state
 - `vorbere.yaml`: local development tasks
 
