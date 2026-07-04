@@ -1,0 +1,49 @@
+# Validation Coverage
+
+This reference lists the behaviors covered by the current test suite. It is not
+a substitute for the code; code and passing tests remain the source of truth.
+
+## Unit Tests
+
+`src/lib.rs` covers:
+
+- Responsive size classification for landscape, portrait, and ultrawide
+  displays.
+- Mapping size classes to UI scale constants.
+- Preserving the adapter-reported `max_texture_dimension_2d`.
+- Exposing eight launcher items.
+- Calculating launcher grid columns from available width.
+- Calculating launcher grid width from column count.
+- Reserving display-area side padding before sizing content.
+
+`src/fonts.rs` covers:
+
+- Registration of the embedded Japanese font ID.
+- Placement of the Japanese font first in the proportional and monospace font
+  families.
+
+## Integration Smoke Tests
+
+`tests/smoke.rs` covers:
+
+- Public application title and application ID constants.
+- Native window title and application ID in `native_options`.
+- Initial app state before any confirmed action.
+- Confirmation count changes after button presses.
+- Cursor priming waits for a known pointer position.
+- Cursor priming runs only once after the pointer is known.
+- Cursor priming uses a non-default cursor icon.
+- Public embedded Japanese font ID.
+
+## Validation Commands
+
+Use these commands before opening a pull request:
+
+```bash
+vorbere run check
+vorbere run test
+vorbere run build
+```
+
+Documentation-only changes do not alter runtime behavior, but these commands
+remain the project standard for PR readiness.

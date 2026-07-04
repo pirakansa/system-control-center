@@ -1,0 +1,34 @@
+# Specification References
+
+These references describe implemented behavior that should remain stable as the
+app evolves. Code and passing tests are the source of truth.
+
+## Product Scope
+
+`system-control-center` is a Rust desktop app built with `egui`/`eframe`. The
+current implemented scope is:
+
+- Native desktop startup through `eframe::run_native`.
+- `wgpu` rendering with low-latency surface configuration.
+- A launcher-style grid of system control categories.
+- Responsive UI scaling based on the physical viewport short side.
+- Embedded Noto Sans CJK JP font registration for proportional and monospace
+  text.
+- Local development, validation, and release tasks through `vorbere`.
+
+Out of current scope:
+
+- Category-specific control screens.
+- Reading or writing operating system settings.
+- Persistent user preferences.
+- Network services or external backends.
+- Cross-device state synchronization.
+
+## References
+
+- [Application behavior](application-behavior.md): UI state, responsive sizing,
+  native options, font registration, and renderer configuration.
+- [Development tasks](development-tasks.md): task contracts for assets, build,
+  run, checks, tests, and release archives.
+- [Validation coverage](validation-coverage.md): behavior covered by current
+  unit and smoke tests.
