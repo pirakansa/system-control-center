@@ -53,3 +53,40 @@ impl eframe::App for SystemControlCenterApp {
         crate::view::show_control_center(self, ui);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn starts_without_confirmed_actions() {
+        let app = SystemControlCenterApp::new();
+
+        assert_eq!(app.button_presses(), 0);
+        assert_eq!(app.confirmation_text(), INITIAL_CONFIRMATION);
+        assert!(!app.cursor_primed());
+    }
+
+    #[test]
+    fn formats_singular_and_plural_confirmation_text() {
+        let mut app = SystemControlCenterApp::new();
+
+        app.register_button_press();
+        assert_eq!(app.confirmation_text(), "Control action confirmed 1 time.");
+
+        app.register_button_press();
+        assert_eq!(app.confirmation_text(), "Control action confirmed 2 times.");
+    }
+
+    #[test]
+    fn primes_cursor_once_after_pointer_position_is_known() {
+        let mut app = SystemControlCenterApp::new();
+
+        assert!(!app.prime_cursor_if_pointer_known(false));
+        assert!(!app.cursor_primed());
+
+        assert!(app.prime_cursor_if_pointer_known(true));
+        assert!(!app.prime_cursor_if_pointer_known(true));
+        assert!(app.cursor_primed());
+    }
+}
