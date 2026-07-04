@@ -21,5 +21,7 @@ references.
   UI behavior, responsive sizing, fonts, native options, and renderer settings.
 - [Development tasks](specifications/development-tasks.md): `vorbere` task
   contracts for build, test, check, assets, and release commands.
+- [Launcher app discovery](specifications/launcher-app-discovery.md): JSON app
+  file schema and directory loading behavior.
 - [Validation coverage](specifications/validation-coverage.md): behavior covered
   by the current test suite.

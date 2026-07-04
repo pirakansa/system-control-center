@@ -17,30 +17,34 @@ Native startup installs the embedded Japanese font, constructs
 
 ## App State
 
-`SystemControlCenterApp` stores two pieces of runtime state:
+`SystemControlCenterApp` stores three pieces of runtime state:
 
 - `button_presses`: the number of launcher tile activations.
 - `cursor_primed`: whether the cursor workaround has already run.
+- `launcher_items`: apps loaded from the launcher app directory.
 
-New app instances start with `button_presses = 0` and `cursor_primed = false`.
+New app instances start with `button_presses = 0`, `cursor_primed = false`,
+and launcher items loaded from the default launcher app directory.
 
 ## Launcher Items
 
-The launcher contains eight static items. Each item has a full label, a short
-label rendered inside its colored icon, and an RGB color.
+The launcher loads items from JSON files in the default `apps` directory. If
+the directory does not exist, the launcher item list is empty and startup
+continues.
 
-| Label | Short label | RGB |
-| --- | --- | --- |
-| Settings | SET | `39, 124, 236` |
-| Network | NET | `0, 150, 136` |
-| Power | PWR | `245, 124, 0` |
-| Display | DSP | `126, 87, 194` |
-| Storage | DSK | `84, 110, 122` |
-| Security | SEC | `198, 40, 40` |
-| Audio | AUD | `0, 121, 107` |
-| Updates | UPD | `67, 160, 71` |
+Each JSON file describes one app. The required field is `label`. Optional
+fields are `short_label`, `color`, and `command`. Unknown fields are ignored.
+Missing `short_label` values are derived from the label. Missing `color` values
+use the default RGB color `39, 124, 236`.
 
-Clicking any launcher item increments `button_presses` by one.
+The loader reads only direct child files with the `.json` extension. Invalid
+JSON files or invalid app schemas are skipped by the directory loader so valid
+apps can still appear. A source path that exists but is not a directory is an
+error for the loading API.
+
+Discovered apps are sorted by case-insensitive label and then source file name.
+Clicking any launcher item increments `button_presses` by one. The parsed
+`command` value is not executed.
 
 ## Confirmation Text
 

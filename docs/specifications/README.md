@@ -10,7 +10,7 @@ current implemented scope is:
 
 - Native desktop startup through `eframe::run_native`.
 - `wgpu` rendering with low-latency surface configuration.
-- A launcher-style grid of system control categories.
+- A launcher-style grid populated from local JSON app definitions.
 - Responsive UI scaling based on the physical viewport short side.
 - Embedded Noto Sans CJK JP font registration for proportional and monospace
   text.
@@ -30,5 +30,7 @@ Out of current scope:
   native options, font registration, and renderer configuration.
 - [Development tasks](development-tasks.md): task contracts for assets, build,
   run, checks, tests, and release archives.
+- [Launcher app discovery](launcher-app-discovery.md): loading launcher apps
+  from JSON files in one configured directory.
 - [Validation coverage](validation-coverage.md): behavior covered by current
   unit and smoke tests.

@@ -11,7 +11,14 @@ a substitute for the code; code and passing tests remain the source of truth.
   displays.
 - Mapping size classes to UI scale constants.
 - Preserving the adapter-reported `max_texture_dimension_2d`.
-- Exposing eight launcher items.
+- Parsing launcher app JSON with explicit fields.
+- Deriving missing launcher short labels and default colors.
+- Rejecting empty launcher labels.
+- Returning an empty launcher list for a missing app directory.
+- Returning an empty launcher list for an empty app directory.
+- Loading valid launcher JSON files in stable order.
+- Skipping invalid launcher JSON files during directory loading.
+- Reporting an error when the launcher source path is not a directory.
 - Calculating launcher grid columns from available width.
 - Calculating launcher grid width from column count.
 - Reserving display-area side padding before sizing content.

@@ -1,9 +1,9 @@
 # system-control-center
 
 `system-control-center` is a small desktop control center built with
-`egui`/`eframe`. The current app presents a launcher-style grid for common
-system control categories and embeds Noto Sans CJK JP so Japanese UI text can
-render consistently.
+`egui`/`eframe`. The current app presents a launcher-style grid from local JSON
+app definitions and embeds Noto Sans CJK JP so Japanese UI text can render
+consistently.
 
 ## Setup
 
@@ -38,4 +38,5 @@ vorbere run run
 - [Getting started](docs/user-guides/getting-started.md)
 - [Interface guide](docs/user-guides/interface.md)
 - [Application behavior reference](docs/specifications/application-behavior.md)
+- [Launcher app discovery reference](docs/specifications/launcher-app-discovery.md)
 - [Development tasks reference](docs/specifications/development-tasks.md)

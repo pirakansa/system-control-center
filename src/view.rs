@@ -25,7 +25,7 @@ pub(crate) fn show_control_center(app: &mut SystemControlCenterApp, ui: &mut egu
                 ui.add_space(22.0);
             });
 
-            if launcher::show_launcher_grid(ui).is_some() {
+            if launcher::show_launcher_grid(ui, app.launcher_items()).is_some() {
                 app.register_button_press();
             }
 

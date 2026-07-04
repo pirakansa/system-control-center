@@ -1,8 +1,8 @@
 # Interface
 
 `system-control-center` currently presents a launcher-style desktop control
-center. It is an implemented UI shell for system control categories; individual
-category panels are not implemented yet.
+center. It is an implemented UI shell for locally described launcher apps;
+individual app panels are not implemented yet.
 
 ## Main Window
 
@@ -10,27 +10,36 @@ The native window title is `System Control Center`. At startup, the app shows:
 
 - The heading `System Control Center`.
 - The status text `System control center is running.`
-- A launcher grid of system control categories.
+- A launcher grid of apps loaded from local JSON files.
 - A confirmation message showing whether a control action has been confirmed.
 
 ## Launcher Grid
 
-The launcher grid contains these categories:
+The launcher grid loads apps from JSON files in the default `apps` directory.
+If that directory does not exist, the launcher starts with no app tiles.
 
-| Category | Short label |
-| --- | --- |
-| Settings | SET |
-| Network | NET |
-| Power | PWR |
-| Display | DSP |
-| Storage | DSK |
-| Security | SEC |
-| Audio | AUD |
-| Updates | UPD |
+Each app JSON file requires a `label` and may provide `short_label`, `color`,
+and `command` fields. The first implementation parses `command` but does not
+execute it.
+
+For example, create `apps/network.json`:
+
+```json
+{
+  "label": "Network",
+  "short_label": "NET",
+  "color": [0, 150, 136],
+  "command": "system-control-network"
+}
+```
+
+Only `label` is required. See the
+[launcher app discovery reference](../specifications/launcher-app-discovery.md)
+for the full schema, defaults, ordering, and error handling behavior.
 
 Each tile has a fixed icon area, text label, hover text, and click target.
 Clicking any tile records one confirmed control action. The app does not yet
-open category-specific screens.
+open app-specific screens or run external commands.
 
 ## Confirmation Text
 

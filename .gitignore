@@ -11,3 +11,4 @@ src/assets/NotoSansCJKjp-Regular.otf
 .idea/
 
 /*.tar.gz
+/apps/*.json
