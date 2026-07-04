@@ -13,9 +13,32 @@ The native window title is `System Control Center`. At startup, the app shows:
 - A launcher grid of apps loaded from local JSON files.
 - A confirmation message showing whether a control action has been confirmed.
 
+## Startup Configuration
+
+By default, the launcher grid loads apps from JSON files in the `apps`
+directory relative to the process working directory. To choose a different app
+directory at startup, pass a JSON configuration file:
+
+```bash
+system-control-center --config config/system-control-center.json
+```
+
+For example:
+
+```json
+{
+  "apps_dir": "apps"
+}
+```
+
+Relative `apps_dir` values are resolved relative to the configuration file's
+parent directory. See the
+[startup configuration reference](../specifications/startup-configuration.md)
+for the full startup behavior and error handling rules.
+
 ## Launcher Grid
 
-The launcher grid loads apps from JSON files in the default `apps` directory.
+The launcher grid loads apps from JSON files in the configured app directory.
 If that directory does not exist, the launcher starts with no app tiles.
 
 Each app JSON file requires a `label` and may provide `short_label`, `color`,

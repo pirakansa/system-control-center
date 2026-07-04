@@ -7,6 +7,21 @@ a substitute for the code; code and passing tests remain the source of truth.
 
 `src/lib.rs` covers:
 
+- Parsing startup arguments with no configuration file.
+- Parsing `--config <path>`.
+- Rejecting missing, duplicate, and unknown startup arguments.
+- Loading startup configuration from JSON.
+- Resolving relative `apps_dir` values from the configuration file parent.
+- Preserving absolute `apps_dir` values.
+- Defaulting omitted `apps_dir` values relative to the configuration file
+  parent.
+- Rejecting empty `apps_dir` values.
+- Constructing `SystemControlCenterApp` with an explicit launcher app
+  directory.
+- Returning an empty launcher list for a missing explicit launcher app
+  directory.
+- Reporting an error when an explicit launcher app source path is not a
+  directory.
 - Responsive size classification for landscape, portrait, and ultrawide
   displays.
 - Mapping size classes to UI scale constants.

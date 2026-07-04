@@ -23,5 +23,7 @@ references.
   contracts for build, test, check, assets, and release commands.
 - [Launcher app discovery](specifications/launcher-app-discovery.md): JSON app
   file schema and directory loading behavior.
+- [Startup configuration](specifications/startup-configuration.md): startup
+  config file option and launcher app directory selection.
 - [Validation coverage](specifications/validation-coverage.md): behavior covered
   by the current test suite.

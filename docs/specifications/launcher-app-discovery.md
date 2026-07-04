@@ -2,9 +2,8 @@
 
 Status: Implemented.
 
-This specification defines the implemented behavior for replacing the static
-launcher item list with launcher apps discovered from JSON files in one
-configured directory.
+This specification defines the implemented behavior for loading launcher apps
+from JSON files in one configured directory.
 
 ## Objective
 
@@ -36,8 +35,10 @@ Out of scope for the first implementation:
 
 The implementation uses one app directory as the launcher source.
 
-The initial source path is `apps`, exposed through
-`DEFAULT_LAUNCHER_APPS_DIR` and `default_launcher_apps_dir()`.
+The default source path is `apps`, exposed through
+`DEFAULT_LAUNCHER_APPS_DIR` and `default_launcher_apps_dir()`. Native startup
+can use a different source path from startup configuration. See
+[Startup configuration](startup-configuration.md).
 
 Directory handling rules:
 

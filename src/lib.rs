@@ -1,6 +1,7 @@
 pub mod fonts;
 
 mod app;
+mod config;
 mod launcher;
 mod native;
 mod responsive;
@@ -9,6 +10,10 @@ mod view;
 pub use app::{
     SystemControlCenterApp, APP_ID, APP_TITLE, BUTTON_LABEL, CURSOR_PRIMING_ICON,
     INITIAL_CONFIRMATION, STATUS_LABEL,
+};
+pub use config::{
+    load_startup_config_from_args, parse_startup_args, StartupArgs, StartupArgumentError,
+    StartupConfig, StartupConfigError,
 };
 pub use launcher::{
     default_launcher_apps_dir, launcher_grid_columns, launcher_grid_width,

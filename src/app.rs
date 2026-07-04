@@ -1,6 +1,7 @@
 use eframe::egui;
+use std::path::Path;
 
-use crate::launcher::{self, LauncherItem};
+use crate::launcher::{self, LauncherItem, LauncherLoadError};
 
 pub const APP_ID: &str = "system-control-center";
 pub const APP_TITLE: &str = "System Control Center";
@@ -23,6 +24,16 @@ impl SystemControlCenterApp {
             cursor_primed: false,
             launcher_items: launcher::load_default_launcher_items().unwrap_or_default(),
         }
+    }
+
+    pub fn new_with_launcher_apps_dir(
+        directory: impl AsRef<Path>,
+    ) -> Result<Self, LauncherLoadError> {
+        Ok(Self {
+            button_presses: 0,
+            cursor_primed: false,
+            launcher_items: launcher::load_launcher_items_from_dir(directory)?,
+        })
     }
 
     pub fn button_presses(&self) -> u32 {
@@ -105,5 +116,67 @@ mod tests {
         assert!(app.prime_cursor_if_pointer_known(true));
         assert!(!app.prime_cursor_if_pointer_known(true));
         assert!(app.cursor_primed());
+    }
+
+    #[test]
+    fn starts_with_launcher_items_from_configured_directory() {
+        let directory = create_test_dir("configured");
+        std::fs::write(directory.join("network.json"), r#"{ "label": "Network" }"#)
+            .expect("test fixture should be writable");
+
+        let app = SystemControlCenterApp::new_with_launcher_apps_dir(&directory)
+            .expect("configured launcher directory should load");
+
+        assert_eq!(app.launcher_items().len(), 1);
+        assert_eq!(app.launcher_items()[0].label, "Network");
+
+        remove_test_dir(directory);
+    }
+
+    #[test]
+    fn starts_with_empty_launcher_items_for_missing_configured_directory() {
+        let directory = unique_test_path("missing-configured");
+
+        let app = SystemControlCenterApp::new_with_launcher_apps_dir(directory)
+            .expect("missing launcher directory should be allowed");
+
+        assert!(app.launcher_items().is_empty());
+    }
+
+    #[test]
+    fn errors_when_configured_launcher_source_is_not_directory() {
+        let directory = create_test_dir("configured-file");
+        let file_path = directory.join("apps.json");
+        std::fs::write(&file_path, r#"{ "label": "Network" }"#)
+            .expect("test fixture should be writable");
+
+        assert!(matches!(
+            SystemControlCenterApp::new_with_launcher_apps_dir(&file_path),
+            Err(LauncherLoadError::NotDirectory { .. })
+        ));
+
+        remove_test_dir(directory);
+    }
+
+    fn create_test_dir(name: &str) -> std::path::PathBuf {
+        let directory = unique_test_path(name);
+        std::fs::create_dir_all(&directory).expect("test directory should be created");
+        directory
+    }
+
+    fn unique_test_path(name: &str) -> std::path::PathBuf {
+        let timestamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("system clock should be after Unix epoch")
+            .as_nanos();
+
+        std::env::temp_dir().join(format!(
+            "system-control-center-app-{name}-{}-{timestamp}",
+            std::process::id()
+        ))
+    }
+
+    fn remove_test_dir(directory: std::path::PathBuf) {
+        std::fs::remove_dir_all(directory).expect("test directory should be removed");
     }
 }

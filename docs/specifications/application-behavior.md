@@ -14,6 +14,9 @@ and `src/fonts.rs`.
 
 Native startup installs the embedded Japanese font, constructs
 `SystemControlCenterApp`, and starts `eframe` with the native options above.
+Startup accepts an optional `--config <path>` argument. If provided, the app
+loads startup configuration from that JSON file before constructing
+`SystemControlCenterApp`.
 
 ## App State
 
@@ -23,14 +26,45 @@ Native startup installs the embedded Japanese font, constructs
 - `cursor_primed`: whether the cursor workaround has already run.
 - `launcher_items`: apps loaded from the launcher app directory.
 
-New app instances start with `button_presses = 0`, `cursor_primed = false`,
-and launcher items loaded from the default launcher app directory.
+New app instances start with `button_presses = 0` and `cursor_primed = false`.
+`SystemControlCenterApp::new()` loads launcher items from the default launcher
+app directory. Startup code uses the configured launcher app directory resolved
+from startup configuration.
+
+## Startup Configuration
+
+The command line accepts one startup configuration option:
+
+```bash
+system-control-center --config path/to/config.json
+```
+
+The configuration file is JSON. It may contain `apps_dir`, a string path to the
+launcher app directory:
+
+```json
+{
+  "apps_dir": "apps"
+}
+```
+
+If `--config` is omitted, startup uses the default `apps` directory relative to
+the process working directory. If a configuration file omits `apps_dir`,
+startup uses `apps` relative to the configuration file's parent directory.
+Absolute `apps_dir` values are used as-is. Relative `apps_dir` values in a
+configuration file are resolved relative to the configuration file's parent
+directory.
+
+Unknown command-line arguments, missing `--config` values, duplicate
+`--config` options, unreadable configuration files, invalid configuration JSON,
+empty `apps_dir` values, non-directory launcher sources, and unreadable
+launcher directories are startup errors.
 
 ## Launcher Items
 
-The launcher loads items from JSON files in the default `apps` directory. If
-the directory does not exist, the launcher item list is empty and startup
-continues.
+The launcher loads items from JSON files in the configured launcher app
+directory. If the directory does not exist, the launcher item list is empty and
+startup continues.
 
 Each JSON file describes one app. The required field is `label`. Optional
 fields are `short_label`, `color`, and `command`. Unknown fields are ignored.
