@@ -1,7 +1,7 @@
 use eframe::egui;
 use system_control_center::{
     fonts, native_options, SystemControlCenterApp, APP_ID, APP_TITLE, CURSOR_PRIMING_ICON,
-    INITIAL_CONFIRMATION, REQUIRED_MAX_TEXTURE_DIMENSION_2D,
+    INITIAL_CONFIRMATION,
 };
 
 #[test]
@@ -20,11 +20,6 @@ fn it_sets_the_native_window_title_and_application_id() {
 
     assert_eq!(options.viewport.title.as_deref(), Some(APP_TITLE));
     assert_eq!(options.viewport.app_id.as_deref(), Some(APP_ID));
-}
-
-#[test]
-fn it_caps_the_required_wgpu_texture_dimension() {
-    assert_eq!(REQUIRED_MAX_TEXTURE_DIMENSION_2D, 1920);
 }
 
 #[test]

@@ -9,7 +9,28 @@ pub const STATUS_LABEL: &str = "System control center is running.";
 pub const BUTTON_LABEL: &str = "Confirm control action";
 pub const INITIAL_CONFIRMATION: &str = "No control action has been confirmed yet.";
 pub const CURSOR_PRIMING_ICON: egui::CursorIcon = egui::CursorIcon::Crosshair;
-pub const REQUIRED_MAX_TEXTURE_DIMENSION_2D: u32 = 1920;
+pub const SMALL_MAX_SHORT_SIDE_PX: f32 = 720.0;
+pub const MEDIUM_MAX_SHORT_SIDE_PX: f32 = 1440.0;
+pub const SMALL_UI_SCALE: f32 = 0.7;
+pub const MEDIUM_UI_SCALE: f32 = 1.0;
+pub const LARGE_UI_SCALE: f32 = 1.8;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResponsiveSizeClass {
+    Small,
+    Medium,
+    Large,
+}
+
+impl ResponsiveSizeClass {
+    pub fn ui_scale(self) -> f32 {
+        match self {
+            Self::Small => SMALL_UI_SCALE,
+            Self::Medium => MEDIUM_UI_SCALE,
+            Self::Large => LARGE_UI_SCALE,
+        }
+    }
+}
 
 #[derive(Debug, Default)]
 pub struct SystemControlCenterApp {
@@ -52,6 +73,63 @@ impl SystemControlCenterApp {
     }
 }
 
+pub fn classify_responsive_size(width_px: f32, height_px: f32) -> ResponsiveSizeClass {
+    let short_side = width_px.min(height_px);
+
+    if short_side <= SMALL_MAX_SHORT_SIDE_PX {
+        ResponsiveSizeClass::Small
+    } else if short_side <= MEDIUM_MAX_SHORT_SIDE_PX {
+        ResponsiveSizeClass::Medium
+    } else {
+        ResponsiveSizeClass::Large
+    }
+}
+
+pub fn supported_max_texture_dimension_2d(adapter_limits: &eframe::wgpu::Limits) -> u32 {
+    adapter_limits.max_texture_dimension_2d
+}
+
+fn viewport_responsive_metrics(ctx: &egui::Context) -> (f32, f32) {
+    let (physical_size, native_pixels_per_point) = ctx.input(|input| {
+        let viewport = input.viewport();
+        let logical_size = input.content_rect().size();
+
+        (
+            logical_size * input.pixels_per_point(),
+            viewport.native_pixels_per_point.unwrap_or(1.0),
+        )
+    });
+    let size_class = classify_responsive_size(physical_size.x, physical_size.y);
+    let target_scale = size_class.ui_scale();
+    let target_pixels_per_point = native_pixels_per_point * target_scale;
+    let max_content_width = physical_size.x.min(physical_size.y) / target_pixels_per_point;
+
+    (target_scale, max_content_width)
+}
+
+fn apply_responsive_scale(ctx: &egui::Context, target_scale: f32) {
+    if (ctx.zoom_factor() - target_scale).abs() > f32::EPSILON {
+        ctx.set_zoom_factor(target_scale);
+    }
+}
+
+fn show_centered_content(
+    ui: &mut egui::Ui,
+    max_content_width: f32,
+    add_contents: impl FnOnce(&mut egui::Ui),
+) {
+    let available_size = ui.available_size();
+    let content_width = available_size.x.min(max_content_width);
+
+    ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
+        ui.allocate_ui_with_layout(
+            egui::vec2(content_width, available_size.y),
+            egui::Layout::top_down(egui::Align::Min),
+            add_contents,
+        );
+    });
+}
+
 pub fn native_options() -> eframe::NativeOptions {
     eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -79,7 +157,7 @@ fn wgpu_options_with_texture_limit() -> eframe::WgpuConfiguration {
             eframe::wgpu::DeviceDescriptor {
                 label: Some("egui wgpu device"),
                 required_limits: eframe::wgpu::Limits {
-                    max_texture_dimension_2d: REQUIRED_MAX_TEXTURE_DIMENSION_2D,
+                    max_texture_dimension_2d: supported_max_texture_dimension_2d(&adapter.limits()),
                     ..base_limits
                 },
                 ..Default::default()
@@ -92,15 +170,20 @@ fn wgpu_options_with_texture_limit() -> eframe::WgpuConfiguration {
 
 impl eframe::App for SystemControlCenterApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let (target_scale, max_content_width) = viewport_responsive_metrics(ui.ctx());
+        apply_responsive_scale(ui.ctx(), target_scale);
+
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading(APP_TITLE);
-            ui.label(STATUS_LABEL);
+            show_centered_content(ui, max_content_width, |ui| {
+                ui.heading(APP_TITLE);
+                ui.label(STATUS_LABEL);
 
-            if ui.button(BUTTON_LABEL).clicked() {
-                self.register_button_press();
-            }
+                if ui.button(BUTTON_LABEL).clicked() {
+                    self.register_button_press();
+                }
 
-            ui.label(self.confirmation_text());
+                ui.label(self.confirmation_text());
+            });
         });
 
         let ctx = ui.ctx();
@@ -111,5 +194,74 @@ impl eframe::App for SystemControlCenterApp {
             ctx.set_cursor_icon(CURSOR_PRIMING_ICON);
             ctx.request_repaint();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_landscape_resolutions_by_short_side() {
+        assert_eq!(
+            classify_responsive_size(1280.0, 720.0),
+            ResponsiveSizeClass::Small
+        );
+        assert_eq!(
+            classify_responsive_size(1920.0, 1080.0),
+            ResponsiveSizeClass::Medium
+        );
+        assert_eq!(
+            classify_responsive_size(3840.0, 2160.0),
+            ResponsiveSizeClass::Large
+        );
+    }
+
+    #[test]
+    fn classifies_portrait_resolutions_the_same_as_landscape() {
+        assert_eq!(
+            classify_responsive_size(720.0, 1280.0),
+            ResponsiveSizeClass::Small
+        );
+        assert_eq!(
+            classify_responsive_size(1440.0, 2560.0),
+            ResponsiveSizeClass::Medium
+        );
+        assert_eq!(
+            classify_responsive_size(2160.0, 3840.0),
+            ResponsiveSizeClass::Large
+        );
+    }
+
+    #[test]
+    fn keeps_ultrawide_displays_in_their_vertical_size_class() {
+        assert_eq!(
+            classify_responsive_size(3440.0, 1440.0),
+            ResponsiveSizeClass::Medium
+        );
+        assert_eq!(
+            classify_responsive_size(5120.0, 1440.0),
+            ResponsiveSizeClass::Medium
+        );
+    }
+
+    #[test]
+    fn maps_size_classes_to_requested_ui_scales() {
+        assert_eq!(ResponsiveSizeClass::Small.ui_scale(), SMALL_UI_SCALE);
+        assert_eq!(ResponsiveSizeClass::Medium.ui_scale(), MEDIUM_UI_SCALE);
+        assert_eq!(ResponsiveSizeClass::Large.ui_scale(), LARGE_UI_SCALE);
+    }
+
+    #[test]
+    fn uses_the_texture_dimension_supported_by_the_adapter() {
+        let adapter_limits = eframe::wgpu::Limits {
+            max_texture_dimension_2d: 8192,
+            ..Default::default()
+        };
+
+        assert_eq!(
+            supported_max_texture_dimension_2d(&adapter_limits),
+            adapter_limits.max_texture_dimension_2d
+        );
     }
 }
