@@ -210,7 +210,7 @@ Implemented code areas:
   directory into app construction.
 - `src/app.rs`: provides explicit launcher app directory construction while
   preserving `SystemControlCenterApp::new()`.
-- `src/launcher.rs`: provides existing directory loading behavior.
+- `src/launcher/`: separates launcher model, storage, layout, and view behavior.
 - `src/lib.rs`: exposes configuration and startup parsing APIs for tests and
   downstream callers.
 - `tests/smoke.rs`: covers public startup-adjacent application constants and

@@ -183,6 +183,28 @@ mod tests {
     }
 
     #[test]
+    fn loads_config_file_from_startup_arguments() {
+        let directory = create_test_dir("startup-args");
+        let apps_dir = directory.join("configured-apps");
+        let config_path = directory.join("system-control-center.json");
+        fs::write(
+            &config_path,
+            format!(r#"{{ "apps_dir": "{}" }}"#, apps_dir.display()),
+        )
+        .expect("test config should be writable");
+
+        let config = load_startup_config_from_args([
+            OsString::from("--config"),
+            config_path.into_os_string(),
+        ])
+        .expect("config path argument should load config file");
+
+        assert_eq!(config.launcher_apps_dir(), apps_dir);
+
+        remove_test_dir(directory);
+    }
+
+    #[test]
     fn rejects_missing_config_path() {
         assert!(matches!(
             parse_startup_args([OsString::from("--config")]),

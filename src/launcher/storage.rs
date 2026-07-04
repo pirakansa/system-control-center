@@ -240,6 +240,25 @@ mod tests {
     }
 
     #[test]
+    fn rejects_empty_short_labels() {
+        assert!(matches!(
+            parse_launcher_item_json(
+                r#"{ "label": "Network", "short_label": "   " }"#,
+                "network.json"
+            ),
+            Err(LauncherItemParseError::EmptyShortLabel { .. })
+        ));
+    }
+
+    #[test]
+    fn rejects_invalid_launcher_item_json() {
+        assert!(matches!(
+            parse_launcher_item_json("{", "broken.json"),
+            Err(LauncherItemParseError::InvalidJson { .. })
+        ));
+    }
+
+    #[test]
     fn returns_empty_list_for_missing_directory() {
         let directory = unique_test_path("missing");
 
@@ -286,6 +305,34 @@ mod tests {
                 .map(|item| item.label.as_str())
                 .collect::<Vec<_>>(),
             vec!["Audio", "Updates"]
+        );
+
+        remove_test_dir(directory);
+    }
+
+    #[test]
+    fn sorts_matching_labels_by_source_file_name() {
+        let directory = create_test_dir("matching-labels");
+        fs::write(
+            directory.join("zeta.json"),
+            r#"{ "label": "Settings", "short_label": "ZED" }"#,
+        )
+        .expect("test fixture should be writable");
+        fs::write(
+            directory.join("alpha.json"),
+            r#"{ "label": "settings", "short_label": "ALP" }"#,
+        )
+        .expect("test fixture should be writable");
+
+        let items =
+            load_launcher_items_from_dir(&directory).expect("valid launcher directory should load");
+
+        assert_eq!(
+            items
+                .iter()
+                .map(|item| item.short_label.as_str())
+                .collect::<Vec<_>>(),
+            vec!["ALP", "ZED"]
         );
 
         remove_test_dir(directory);
