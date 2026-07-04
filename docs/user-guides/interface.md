@@ -16,8 +16,8 @@ The native window title is `System Control Center`. At startup, the app shows:
 ## Startup Configuration
 
 By default, the launcher grid loads apps from JSON files in the `apps`
-directory relative to the process working directory. To choose a different app
-directory at startup, pass a JSON configuration file:
+directory relative to the process working directory. To choose a different
+directory, use a startup configuration file:
 
 ```bash
 system-control-center --config config/system-control-center.json
@@ -32,9 +32,10 @@ For example:
 ```
 
 Relative `apps_dir` values are resolved relative to the configuration file's
-parent directory. See the
+parent directory. See [Launcher apps](launcher-apps.md) for the practical setup
+flow and the
 [startup configuration reference](../specifications/startup-configuration.md)
-for the full startup behavior and error handling rules.
+for the exact startup contract.
 
 ## Launcher Grid
 
@@ -56,7 +57,8 @@ For example, create `apps/network.json`:
 }
 ```
 
-Only `label` is required. See the
+Only `label` is required. See [Launcher apps](launcher-apps.md) for the setup
+flow and the
 [launcher app discovery reference](../specifications/launcher-app-discovery.md)
 for the full schema, defaults, ordering, and error handling behavior.
 

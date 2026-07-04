@@ -26,8 +26,9 @@ Out of current scope:
 
 ## References
 
-- [Application behavior](application-behavior.md): UI state, responsive sizing,
-  native options, font registration, and renderer configuration.
+- [Application behavior](application-behavior.md): runtime state, launcher
+  activation, responsive sizing, native options, font registration, and
+  renderer configuration.
 - [Development tasks](development-tasks.md): task contracts for assets, build,
   run, checks, tests, and release archives.
 - [Launcher app discovery](launcher-app-discovery.md): loading launcher apps

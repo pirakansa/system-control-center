@@ -202,7 +202,7 @@ provided:
 
 ## Implementation Handoff
 
-Likely code areas:
+Implemented code areas:
 
 - `src/config.rs`: parses startup arguments, loads JSON configuration, applies
   defaults, and resolves `apps_dir`.
@@ -213,10 +213,12 @@ Likely code areas:
 - `src/launcher.rs`: provides existing directory loading behavior.
 - `src/lib.rs`: exposes configuration and startup parsing APIs for tests and
   downstream callers.
-- `tests/`: covers public smoke behavior; focused startup configuration tests
-  live with `src/config.rs` and `src/app.rs`.
+- `tests/smoke.rs`: covers public startup-adjacent application constants and
+  initial app behavior.
+- Unit tests in `src/config.rs` and `src/app.rs`: cover focused startup
+  configuration behavior.
 
-Validation before implementation handoff is complete:
+Use the standard validation commands before changing this behavior:
 
 ```bash
 vorbere run check

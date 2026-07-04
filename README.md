@@ -37,6 +37,7 @@ vorbere run run
 - [Documentation index](docs/README.md)
 - [Getting started](docs/user-guides/getting-started.md)
 - [Interface guide](docs/user-guides/interface.md)
+- [Launcher apps guide](docs/user-guides/launcher-apps.md)
 - [Application behavior reference](docs/specifications/application-behavior.md)
 - [Launcher app discovery reference](docs/specifications/launcher-app-discovery.md)
 - [Startup configuration reference](docs/specifications/startup-configuration.md)

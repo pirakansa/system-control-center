@@ -1,7 +1,8 @@
 # Application Behavior
 
-This reference documents behavior implemented in `src/lib.rs`, `src/main.rs`,
-and `src/fonts.rs`.
+This reference documents the implemented runtime and UI behavior of the native
+desktop app. Startup argument parsing and launcher JSON loading have dedicated
+references linked below.
 
 ## Identity
 
@@ -14,9 +15,10 @@ and `src/fonts.rs`.
 
 Native startup installs the embedded Japanese font, constructs
 `SystemControlCenterApp`, and starts `eframe` with the native options above.
-Startup accepts an optional `--config <path>` argument. If provided, the app
-loads startup configuration from that JSON file before constructing
-`SystemControlCenterApp`.
+
+Startup configuration is documented in
+[Startup configuration](startup-configuration.md). Launcher app discovery is
+documented in [Launcher app discovery](launcher-app-discovery.md).
 
 ## App State
 
@@ -31,54 +33,11 @@ New app instances start with `button_presses = 0` and `cursor_primed = false`.
 app directory. Startup code uses the configured launcher app directory resolved
 from startup configuration.
 
-## Startup Configuration
+## Launcher Activation
 
-The command line accepts one startup configuration option:
-
-```bash
-system-control-center --config path/to/config.json
-```
-
-The configuration file is JSON. It may contain `apps_dir`, a string path to the
-launcher app directory:
-
-```json
-{
-  "apps_dir": "apps"
-}
-```
-
-If `--config` is omitted, startup uses the default `apps` directory relative to
-the process working directory. If a configuration file omits `apps_dir`,
-startup uses `apps` relative to the configuration file's parent directory.
-Absolute `apps_dir` values are used as-is. Relative `apps_dir` values in a
-configuration file are resolved relative to the configuration file's parent
-directory.
-
-Unknown command-line arguments, missing `--config` values, duplicate
-`--config` options, unreadable configuration files, invalid configuration JSON,
-empty `apps_dir` values, non-directory launcher sources, and unreadable
-launcher directories are startup errors.
-
-## Launcher Items
-
-The launcher loads items from JSON files in the configured launcher app
-directory. If the directory does not exist, the launcher item list is empty and
-startup continues.
-
-Each JSON file describes one app. The required field is `label`. Optional
-fields are `short_label`, `color`, and `command`. Unknown fields are ignored.
-Missing `short_label` values are derived from the label. Missing `color` values
-use the default RGB color `39, 124, 236`.
-
-The loader reads only direct child files with the `.json` extension. Invalid
-JSON files or invalid app schemas are skipped by the directory loader so valid
-apps can still appear. A source path that exists but is not a directory is an
-error for the loading API.
-
-Discovered apps are sorted by case-insensitive label and then source file name.
-Clicking any launcher item increments `button_presses` by one. The parsed
-`command` value is not executed.
+The launcher grid renders the loaded launcher items. Clicking any launcher item
+increments `button_presses` by one. The parsed `command` value on a launcher
+item is not executed.
 
 ## Confirmation Text
 
