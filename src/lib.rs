@@ -17,6 +17,8 @@ pub const MEDIUM_MAX_SHORT_SIDE_PX: f32 = 1440.0;
 pub const SMALL_UI_SCALE: f32 = 0.7;
 pub const MEDIUM_UI_SCALE: f32 = 1.0;
 pub const LARGE_UI_SCALE: f32 = 1.8;
+pub const DISPLAY_AREA_SIDE_PADDING: f32 = 24.0;
+pub const DISPLAY_AREA_INNER_PADDING: i8 = 24;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LauncherItem {
@@ -149,6 +151,18 @@ pub fn launcher_grid_columns(available_width: f32) -> usize {
     columns.clamp(1, 6)
 }
 
+pub fn launcher_grid_width(columns: usize) -> f32 {
+    let columns = columns.clamp(1, 6) as f32;
+
+    LAUNCHER_TILE_WIDTH * columns + LAUNCHER_GRID_GAP * (columns - 1.0)
+}
+
+pub fn display_area_width(available_width: f32, max_content_width: f32) -> f32 {
+    let padded_width = (available_width - DISPLAY_AREA_SIDE_PADDING * 2.0).max(0.0);
+
+    padded_width.min(max_content_width)
+}
+
 fn viewport_responsive_metrics(ctx: &egui::Context) -> (f32, f32) {
     let (physical_size, native_pixels_per_point) = ctx.input(|input| {
         let viewport = input.viewport();
@@ -173,19 +187,23 @@ fn apply_responsive_scale(ctx: &egui::Context, target_scale: f32) {
     }
 }
 
-fn show_centered_content(
+fn show_display_area(
     ui: &mut egui::Ui,
     max_content_width: f32,
     add_contents: impl FnOnce(&mut egui::Ui),
 ) {
     let available_size = ui.available_size();
-    let content_width = available_size.x.min(max_content_width);
+    let content_width = display_area_width(available_size.x, max_content_width);
 
     ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
         ui.allocate_ui_with_layout(
             egui::vec2(content_width, available_size.y),
             egui::Layout::top_down(egui::Align::Min),
-            add_contents,
+            |ui| {
+                egui::Frame::NONE
+                    .inner_margin(egui::Margin::same(DISPLAY_AREA_INNER_PADDING))
+                    .show(ui, add_contents);
+            },
         );
     });
 }
@@ -243,20 +261,28 @@ fn show_launcher_grid(ui: &mut egui::Ui) -> Option<LauncherItem> {
     let columns = launcher_grid_columns(ui.available_width());
     let mut activated_item = None;
 
-    egui::Grid::new("app_launcher_grid")
-        .num_columns(columns)
-        .spacing(egui::vec2(LAUNCHER_GRID_GAP, 22.0))
-        .show(ui, |ui| {
-            for (index, item) in LAUNCHER_ITEMS.iter().copied().enumerate() {
-                if show_launcher_tile(ui, item).clicked() {
-                    activated_item = Some(item);
-                }
+    ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| {
+        ui.allocate_ui_with_layout(
+            egui::vec2(launcher_grid_width(columns), 0.0),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                egui::Grid::new("app_launcher_grid")
+                    .num_columns(columns)
+                    .spacing(egui::vec2(LAUNCHER_GRID_GAP, 22.0))
+                    .show(ui, |ui| {
+                        for (index, item) in LAUNCHER_ITEMS.iter().copied().enumerate() {
+                            if show_launcher_tile(ui, item).clicked() {
+                                activated_item = Some(item);
+                            }
 
-                if (index + 1) % columns == 0 {
-                    ui.end_row();
-                }
-            }
-        });
+                            if (index + 1) % columns == 0 {
+                                ui.end_row();
+                            }
+                        }
+                    });
+            },
+        );
+    });
 
     activated_item
 }
@@ -305,7 +331,7 @@ impl eframe::App for SystemControlCenterApp {
         apply_responsive_scale(ui.ctx(), target_scale);
 
         egui::CentralPanel::default().show(ui, |ui| {
-            show_centered_content(ui, max_content_width, |ui| {
+            show_display_area(ui, max_content_width, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.heading(APP_TITLE);
                     ui.label(STATUS_LABEL);
@@ -413,5 +439,28 @@ mod tests {
         assert_eq!(launcher_grid_columns(80.0), 1);
         assert_eq!(launcher_grid_columns(240.0), 2);
         assert_eq!(launcher_grid_columns(800.0), 6);
+    }
+
+    #[test]
+    fn calculates_launcher_grid_width_from_columns() {
+        assert_eq!(launcher_grid_width(1), LAUNCHER_TILE_WIDTH);
+        assert_eq!(
+            launcher_grid_width(3),
+            LAUNCHER_TILE_WIDTH * 3.0 + LAUNCHER_GRID_GAP * 2.0
+        );
+        assert_eq!(
+            launcher_grid_width(12),
+            LAUNCHER_TILE_WIDTH * 6.0 + LAUNCHER_GRID_GAP * 5.0
+        );
+    }
+
+    #[test]
+    fn reserves_side_padding_before_sizing_the_display_area() {
+        assert_eq!(display_area_width(600.0, 400.0), 400.0);
+        assert_eq!(
+            display_area_width(320.0, 400.0),
+            320.0 - DISPLAY_AREA_SIDE_PADDING * 2.0
+        );
+        assert_eq!(display_area_width(20.0, 400.0), 0.0);
     }
 }
