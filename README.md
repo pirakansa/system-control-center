@@ -1,7 +1,7 @@
 # system-control-center
 
 This repository contains a small desktop system control center built with `egui`/`eframe`.
-It currently shows a status label and a button that confirms control actions.
+It currently shows an Android-style app launcher grid for system control categories.
 The build fetches Noto Sans CJK JP locally so Japanese UI text can render consistently.
 
 ## Setup
