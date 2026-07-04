@@ -84,5 +84,5 @@ fn show_launcher_tile(ui: &mut egui::Ui, item: &LauncherItem) -> egui::Response 
         );
     }
 
-    response.on_hover_text(&item.label)
+    response
 }

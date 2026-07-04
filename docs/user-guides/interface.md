@@ -62,7 +62,7 @@ flow and the
 [launcher app discovery reference](../specifications/launcher-app-discovery.md)
 for the full schema, defaults, ordering, and error handling behavior.
 
-Each tile has a fixed icon area, text label, hover text, and click target.
+Each tile has a fixed icon area, text label, and click target.
 Clicking any tile records one confirmed control action. The app does not yet
 open app-specific screens or run external commands.
 
