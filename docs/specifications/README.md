@@ -9,7 +9,7 @@ app evolves. Code and passing tests are the source of truth.
 current implemented scope is:
 
 - Native desktop startup through `eframe::run_native`.
-- `wgpu` rendering with low-latency surface configuration.
+- Native rendering through the default `eframe` renderer.
 - A launcher-style grid populated from local JSON app definitions.
 - Responsive UI scaling based on the physical viewport short side.
 - Embedded Noto Sans CJK JP font registration for proportional and monospace

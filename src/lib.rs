@@ -22,7 +22,7 @@ pub use launcher::{
     DEFAULT_LAUNCHER_APPS_DIR, DEFAULT_LAUNCHER_ICON_COLOR, LAUNCHER_GRID_GAP,
     LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
 };
-pub use native::{native_options, supported_max_texture_dimension_2d};
+pub use native::native_options;
 pub use responsive::{
     classify_responsive_size, ResponsiveSizeClass, LARGE_UI_SCALE, MEDIUM_MAX_SHORT_SIDE_PX,
     MEDIUM_UI_SCALE, SMALL_MAX_SHORT_SIDE_PX, SMALL_UI_SCALE,

@@ -11,7 +11,7 @@ window.
   `.devcontainer/Dockerfile`.
 
 The dev container installs the Rust toolchain, `rustfmt`, `clippy`, `vorbere`,
-`cargo-audit`, and the native packages needed by `eframe`/`wgpu`.
+`cargo-audit`, and the native packages needed by `eframe`.
 
 ## Build Once
 

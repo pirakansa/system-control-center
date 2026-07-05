@@ -11,7 +11,7 @@ references linked below.
 | Application ID | `system-control-center` |
 | Window title | `System Control Center` |
 | Initial window size | `600x400` logical points |
-| Renderer | `wgpu` |
+| Renderer | `eframe` default |
 
 Native startup installs the embedded Japanese font, constructs
 `SystemControlCenterApp`, and starts `eframe` with the native options above.
@@ -88,10 +88,3 @@ When the pointer position becomes known for the first time, the app sets the
 cursor icon to `Crosshair` and requests a repaint. This is a workaround for an
 X11 cursor initialization issue in unmanaged sessions. The workaround runs once
 per app instance.
-
-## Wgpu Texture Limit
-
-The `wgpu` device descriptor uses the adapter's reported
-`max_texture_dimension_2d` value. For GL backends, other base limits come from
-`downlevel_webgl2_defaults`; otherwise they come from the default `wgpu`
-limits.
