@@ -96,6 +96,6 @@ The app classifies the viewport by the physical short side:
 | `<= 1440px` | Medium | `1.0` |
 | `> 1440px` | Large | `1.8` |
 
-The launcher grid uses between one and six columns based on available width.
+The launcher grid uses between one and five columns based on available width.
 The display area reserves side padding before constraining content width, which
 keeps the launcher centered on small and large displays.

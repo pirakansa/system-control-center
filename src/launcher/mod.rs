@@ -4,8 +4,8 @@ mod storage;
 mod view;
 
 pub use layout::{
-    launcher_grid_columns, launcher_grid_width, LAUNCHER_GRID_GAP, LAUNCHER_TILE_HEIGHT,
-    LAUNCHER_TILE_WIDTH,
+    launcher_grid_columns, launcher_grid_width, LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE,
+    LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
 };
 pub use model::{LauncherItem, DEFAULT_LAUNCHER_ICON_COLOR};
 pub use storage::{

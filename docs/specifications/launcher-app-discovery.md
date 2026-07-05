@@ -140,8 +140,8 @@ The model includes:
 - Optional `command`
 - Source path or file name for diagnostics and deterministic tie-breaking
 
-The existing tile dimensions, grid gap, and column calculation should remain
-unchanged.
+The launcher layout uses the shared tile dimensions, icon size, grid gap, and
+column calculation from the launcher layout module.
 
 ## UI Behavior
 
@@ -194,7 +194,7 @@ paths, commands, or JSON content.
   the click, then the existing confirmation count increments and no external
   command is executed.
 - Given launcher layout functions are used, when the app list changes, then
-  tile sizing, grid gaps, and column calculations remain unchanged.
+  shared tile sizing, icon sizing, grid gaps, and column calculations are used.
 
 ## Risks
 

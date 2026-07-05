@@ -2,7 +2,7 @@ use eframe::egui;
 
 use super::{
     launcher_grid_columns, launcher_grid_width, LauncherItem, LAUNCHER_GRID_GAP,
-    LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
+    LAUNCHER_ICON_SIZE, LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
 };
 
 pub(crate) fn show_launcher_grid(
@@ -56,10 +56,9 @@ fn show_launcher_tile(ui: &mut egui::Ui, item: &LauncherItem) -> egui::Response 
             painter.rect_filled(rect, 18.0, visuals.weak_bg_fill);
         }
 
-        let icon_size = 58.0;
         let icon_rect = egui::Rect::from_min_size(
-            egui::pos2(rect.center().x - icon_size / 2.0, rect.top() + 8.0),
-            egui::vec2(icon_size, icon_size),
+            egui::pos2(rect.center().x - LAUNCHER_ICON_SIZE / 2.0, rect.top() + 8.0),
+            egui::vec2(LAUNCHER_ICON_SIZE, LAUNCHER_ICON_SIZE),
         );
         painter.rect_filled(icon_rect, 16.0, launcher_icon_color(item));
 

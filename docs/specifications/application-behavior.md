@@ -72,9 +72,9 @@ It then constrains content width to the smaller of:
 - The padded available width.
 - The responsive maximum content width.
 
-Launcher tiles are `96.0 x 112.0` logical points. The horizontal grid gap is
-`18.0` logical points. Column count is calculated from available width and
-clamped to the range `1..=6`.
+Launcher tiles are `118.0 x 132.0` logical points, with a `76.0` logical point
+icon. The horizontal grid gap is `18.0` logical points. Column count is
+calculated from available width and clamped to the range `1..=5`.
 
 ## Font Registration
 
