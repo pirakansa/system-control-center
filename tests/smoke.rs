@@ -16,10 +16,24 @@ fn it_exposes_the_application_id() {
 
 #[test]
 fn it_sets_the_native_window_title_and_application_id() {
-    let options = native_options();
+    let options = native_options(false);
 
     assert_eq!(options.viewport.title.as_deref(), Some(APP_TITLE));
     assert_eq!(options.viewport.app_id.as_deref(), Some(APP_ID));
+}
+
+#[test]
+fn it_sets_the_native_windowed_mode() {
+    let options = native_options(false);
+
+    assert_eq!(options.viewport.fullscreen, Some(false));
+}
+
+#[test]
+fn it_sets_the_native_fullscreen_mode() {
+    let options = native_options(true);
+
+    assert_eq!(options.viewport.fullscreen, Some(true));
 }
 
 #[test]

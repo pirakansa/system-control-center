@@ -22,11 +22,16 @@ impl StartupArgs {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StartupConfig {
     launcher_apps_dir: PathBuf,
+    fullscreen: bool,
 }
 
 impl StartupConfig {
     pub fn launcher_apps_dir(&self) -> &Path {
         &self.launcher_apps_dir
+    }
+
+    pub fn fullscreen(&self) -> bool {
+        self.fullscreen
     }
 
     pub fn from_file(path: impl AsRef<Path>) -> Result<Self, StartupConfigError> {
@@ -44,6 +49,7 @@ impl Default for StartupConfig {
     fn default() -> Self {
         Self {
             launcher_apps_dir: PathBuf::from(DEFAULT_LAUNCHER_APPS_DIR),
+            fullscreen: false,
         }
     }
 }
@@ -76,6 +82,7 @@ pub enum StartupConfigError {
 #[derive(Debug, Deserialize)]
 struct StartupConfigJson {
     apps_dir: Option<String>,
+    fullscreen: Option<bool>,
 }
 
 pub fn parse_startup_args<I>(args: I) -> Result<StartupArgs, StartupArgumentError>
@@ -139,6 +146,7 @@ fn parse_startup_config_json(
 
     Ok(StartupConfig {
         launcher_apps_dir: resolve_apps_dir(Path::new(apps_dir), source_path),
+        fullscreen: raw.fullscreen.unwrap_or(false),
     })
 }
 
@@ -166,6 +174,7 @@ mod tests {
             config.launcher_apps_dir(),
             Path::new(DEFAULT_LAUNCHER_APPS_DIR)
         );
+        assert!(!config.fullscreen());
     }
 
     #[test]
@@ -200,6 +209,7 @@ mod tests {
         .expect("config path argument should load config file");
 
         assert_eq!(config.launcher_apps_dir(), apps_dir);
+        assert!(!config.fullscreen());
 
         remove_test_dir(directory);
     }
@@ -279,6 +289,29 @@ mod tests {
         );
 
         remove_test_dir(directory);
+    }
+
+    #[test]
+    fn omitted_fullscreen_defaults_to_windowed_mode() {
+        let config = parse_startup_config_json("{}", None).expect("valid config should be loaded");
+
+        assert!(!config.fullscreen());
+    }
+
+    #[test]
+    fn loads_fullscreen_from_config_file() {
+        let config = parse_startup_config_json(r#"{ "fullscreen": true }"#, None)
+            .expect("valid config should be loaded");
+
+        assert!(config.fullscreen());
+    }
+
+    #[test]
+    fn loads_windowed_mode_from_config_file() {
+        let config = parse_startup_config_json(r#"{ "fullscreen": false }"#, None)
+            .expect("valid config should be loaded");
+
+        assert!(!config.fullscreen());
     }
 
     #[test]

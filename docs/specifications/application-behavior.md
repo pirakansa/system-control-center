@@ -10,7 +10,8 @@ references linked below.
 | --- | --- |
 | Application ID | `system-control-center` |
 | Window title | `System Control Center` |
-| Initial window size | `600x400` logical points |
+| Default initial window size | `640x480` logical points |
+| Default initial window mode | Windowed |
 | Renderer | `eframe` default |
 
 Native startup installs the embedded Japanese font, constructs

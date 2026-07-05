@@ -3,14 +3,14 @@
 Status: Implemented.
 
 This specification defines the implemented startup configuration behavior for
-selecting the launcher app directory through a configuration file.
+selecting the launcher app directory and initial window mode through a
+configuration file.
 
 ## Objective
 
-Allow users to choose the launcher app directory at startup without adding a
-direct command-line option for the directory itself. The command line selects a
-configuration file, and the configuration file selects the launcher app
-directory.
+Allow users to choose startup behavior without adding direct command-line
+options for each setting. The command line selects a configuration file, and the
+configuration file selects the launcher app directory and initial window mode.
 
 The default startup behavior must remain unchanged when no configuration file
 is provided.
@@ -22,8 +22,11 @@ In scope:
 - One startup command-line option for a configuration file path.
 - Loading startup configuration from a local JSON file.
 - Configuring the launcher app directory through the configuration file.
+- Configuring whether the native window starts in fullscreen mode.
 - Keeping the existing default launcher app directory when no configuration file
   is provided.
+- Keeping windowed mode when no configuration file is provided or when
+  `fullscreen` is omitted.
 - Resolving relative `apps_dir` values relative to the configuration file's
   parent directory.
 - Focused tests for argument parsing, configuration loading, path resolution,
@@ -70,7 +73,8 @@ Example:
 
 ```json
 {
-  "apps_dir": "apps"
+  "apps_dir": "apps",
+  "fullscreen": false
 }
 ```
 
@@ -79,6 +83,7 @@ Fields:
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `apps_dir` | string | No | Launcher app directory. |
+| `fullscreen` | boolean | No | Whether the native window starts in fullscreen mode. |
 
 Unknown fields are allowed and ignored for forward compatibility.
 
@@ -89,6 +94,9 @@ Defaulting rules:
 - If a configuration file is provided but omits `apps_dir`, `apps_dir` defaults
   to `DEFAULT_LAUNCHER_APPS_DIR`.
 - An empty or whitespace-only `apps_dir` value is invalid.
+- If no configuration file is provided, `fullscreen` defaults to `false`.
+- If a configuration file is provided but omits `fullscreen`, `fullscreen`
+  defaults to `false`.
 
 ## Path Resolution
 
@@ -123,7 +131,8 @@ Startup must follow this order:
    default configuration if no file is selected.
 3. Resolve the launcher app directory.
 4. Load launcher items from the resolved launcher app directory.
-5. Install fonts and start the native `eframe` app.
+5. Build native `eframe` options from the configured initial window mode.
+6. Install fonts and start the native `eframe` app.
 
 `SystemControlCenterApp::new()` remains available and keeps the current default
 behavior. `SystemControlCenterApp::new_with_launcher_apps_dir()` allows tests
@@ -165,6 +174,7 @@ Existing behavior must be preserved when no startup configuration file is
 provided:
 
 - The launcher app directory remains `apps`.
+- The native window starts in windowed mode.
 - Missing `apps` still produces an empty launcher list.
 - Existing launcher app JSON parsing, sorting, defaults, and UI behavior remain
   unchanged.
@@ -186,6 +196,12 @@ provided:
   file's parent directory.
 - Given a configuration file contains an empty `apps_dir`, when it is loaded,
   then startup fails with a configuration error.
+- Given no startup arguments, when native options are built, then fullscreen is
+  disabled.
+- Given a configuration file omits `fullscreen`, when it is loaded, then
+  fullscreen defaults to `false`.
+- Given a configuration file contains `"fullscreen": true`, when native options
+  are built, then fullscreen is enabled.
 - Given `--config` is provided without a path, when arguments are parsed, then
   startup fails with an argument error.
 - Given `--config` is provided more than once, when arguments are parsed, then
@@ -205,9 +221,10 @@ provided:
 Implemented code areas:
 
 - `src/config.rs`: parses startup arguments, loads JSON configuration, applies
-  defaults, and resolves `apps_dir`.
+  defaults, resolves `apps_dir`, and stores the initial fullscreen mode.
 - `src/main.rs`: reports startup errors and passes the resolved launcher app
-  directory into app construction.
+  directory into app construction and the initial window mode into native
+  options.
 - `src/app.rs`: provides explicit launcher app directory construction while
   preserving `SystemControlCenterApp::new()`.
 - `src/launcher/`: separates launcher model, storage, layout, and view behavior.

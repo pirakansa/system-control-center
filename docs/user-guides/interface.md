@@ -27,13 +27,15 @@ For example:
 
 ```json
 {
-  "apps_dir": "apps"
+  "apps_dir": "apps",
+  "fullscreen": false
 }
 ```
 
 Relative `apps_dir` values are resolved relative to the configuration file's
-parent directory. See [Launcher apps](launcher-apps.md) for the practical setup
-flow and the
+parent directory. Set `fullscreen` to `true` to start the native window in
+fullscreen mode; omitted `fullscreen` values default to `false`. See
+[Launcher apps](launcher-apps.md) for the practical setup flow and the
 [startup configuration reference](../specifications/startup-configuration.md)
 for the exact startup contract.
 

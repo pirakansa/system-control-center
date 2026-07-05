@@ -17,6 +17,8 @@ a substitute for the code; code and passing tests remain the source of truth.
 - Defaulting omitted `apps_dir` values relative to the configuration file
   parent.
 - Rejecting empty `apps_dir` values.
+- Defaulting omitted `fullscreen` values to windowed mode.
+- Loading fullscreen and windowed mode from startup configuration JSON.
 - Constructing `SystemControlCenterApp` with an explicit launcher app
   directory.
 - Returning an empty launcher list for a missing explicit launcher app
@@ -53,7 +55,7 @@ a substitute for the code; code and passing tests remain the source of truth.
 `tests/smoke.rs` covers:
 
 - Public application title and application ID constants.
-- Native window title and application ID in `native_options`.
+- Native window title, application ID, and fullscreen mode in `native_options`.
 - Initial app state before any confirmed action.
 - Confirmation count changes after button presses.
 - Cursor priming waits for a known pointer position.

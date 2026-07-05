@@ -20,7 +20,7 @@ fn run() -> Result<(), StartupError> {
 
     eframe::run_native(
         APP_TITLE,
-        native_options(),
+        native_options(config.fullscreen()),
         Box::new(move |cc| {
             fonts::install_fonts(&cc.egui_ctx);
             Ok(Box::new(app))
