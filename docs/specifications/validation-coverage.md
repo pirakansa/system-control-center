@@ -78,7 +78,7 @@ Use these commands before opening a pull request:
 ```bash
 vorbere run check
 vorbere run test
-vorbere run build
+vorbere run ci-build
 ```
 
 Documentation-only changes do not alter runtime behavior, but these commands

@@ -47,7 +47,7 @@ to the system bus. Linux release tasks enable the `systemd-dbus` feature. A
 manual production build can enable the same client explicitly:
 
 ```bash
-cargo build --release --features systemd-dbus
+cargo build --release --locked --features systemd-dbus
 ```
 
 ## Prepare The Runtime

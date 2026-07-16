@@ -239,7 +239,7 @@ Use the standard validation commands before changing this behavior:
 ```bash
 vorbere run check
 vorbere run test
-vorbere run build
+vorbere run ci-build
 ```
 
 ## Risks

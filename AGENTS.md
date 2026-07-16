@@ -36,6 +36,7 @@ Rule of thumb:
 ## Build & Validate
 
 * Build: `vorbere run build`
+* Reproducible CI build: `vorbere run ci-build`
 * Test: `vorbere run test`
 * Check: `vorbere run check`
 * Cleanup: `vorbere run clean` or `cargo clean`.
@@ -112,9 +113,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the following:
 
 * `vorbere run check`
 * `vorbere run test`
-* `vorbere run build`
+* `vorbere run ci-build`
 
-Confirm `vorbere run check` / `vorbere run test` / `vorbere run build` succeed locally before opening a PR. If they fail, format and validate locally, then rerun.
+Confirm `vorbere run check` / `vorbere run test` / `vorbere run ci-build` succeed locally before opening a PR. Use `vorbere run build` for normal development builds. If validation fails, format and validate locally, then rerun.
 
 ---
 
@@ -130,7 +131,7 @@ Confirm `vorbere run check` / `vorbere run test` / `vorbere run build` succeed l
 ## Agent Notes
 
 * When instructions conflict, prioritize explicit user prompts and clarify any uncertainties.
-* Before and after your work, ensure `vorbere run check`, `vorbere run test`, and `vorbere run build` all succeed; report the cause and fix if any of them fail.
+* Before and after your work, ensure `vorbere run check`, `vorbere run test`, and `vorbere run ci-build` all succeed; report the cause and fix if any of them fail.
 
 ---
 
@@ -203,4 +204,4 @@ For structured authoring (template, checklist), use the skill: `pr-description-a
 
 * [ ] `vorbere run check`
 * [ ] `vorbere run test`
-* [ ] `vorbere run build`
+* [ ] `vorbere run ci-build`

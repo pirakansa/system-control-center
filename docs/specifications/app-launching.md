@@ -197,7 +197,7 @@ secrets.
 - Tests use fake clients without a real system bus.
 - Documentation includes the template unit contract and Custom Directory
   integration constraint, without adding installable unit or tmpfiles.d files.
-- `vorbere run check`, `vorbere run test`, and `vorbere run build` pass.
+- `vorbere run check`, `vorbere run test`, and `vorbere run ci-build` pass.
 
 ## Future Work
 

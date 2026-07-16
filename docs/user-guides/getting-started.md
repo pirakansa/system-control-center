@@ -43,11 +43,12 @@ Before opening a pull request, run the same checks expected by CI:
 ```bash
 vorbere run check
 vorbere run test
-vorbere run build
+vorbere run ci-build
 ```
 
 `vorbere run ci` is also available as a single task that depends on check, test,
-and build.
+and the reproducible `ci-build`. The regular `build` task remains intended for
+development and may update `Cargo.lock` when dependency declarations change.
 
 ## Build Release Archives
 
