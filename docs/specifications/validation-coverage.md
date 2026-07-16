@@ -29,20 +29,28 @@ a substitute for the code; code and passing tests remain the source of truth.
   displays.
 - Mapping size classes to UI scale constants.
 - Preserving the adapter-reported `max_texture_dimension_2d`.
-- Parsing launcher app JSON with explicit fields.
+- Parsing strict launcher app JSON with an explicit validated ID.
 - Deriving missing launcher short labels and default colors.
 - Rejecting empty launcher labels.
 - Rejecting empty launcher short labels.
 - Rejecting invalid launcher app JSON during direct parsing.
 - Returning an empty launcher list for a missing app directory.
 - Returning an empty launcher list for an empty app directory.
-- Loading valid launcher JSON files in stable order.
-- Sorting matching launcher labels by source file name.
+- Rejecting missing IDs, invalid IDs, unknown fields, and directory mismatches.
+- Ignoring the removed direct-child JSON layout.
+- Loading nested `launcher.json` files in stable order.
 - Skipping invalid launcher JSON files during directory loading.
 - Reporting an error when the launcher source path is not a directory.
 - Calculating launcher grid columns from available width.
 - Calculating launcher grid width from column count.
 - Reserving display-area side padding before sizing content.
+- Building fixed systemd unit names only from validated IDs.
+- Processing launch requests sequentially and continuing after a failure.
+- Queuing automatic starts in display order.
+- Ignoring duplicate manual requests while an app is starting.
+- Classifying systemd unit errors, request errors, and job completion results
+  without connecting to the system bus.
+- Keeping the systemd start mode at `replace` and job timeout at 30 seconds.
 
 `src/fonts.rs` covers:
 

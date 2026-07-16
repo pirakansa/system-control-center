@@ -33,6 +33,8 @@ Out of current scope:
   run, checks, tests, and release archives.
 - [Launcher app discovery](launcher-app-discovery.md): loading launcher apps
   from JSON files in one configured directory.
+- [Launcher app starting](app-launching.md): validated IDs, start scheduling,
+  systemd D-Bus behavior, UI states, and target OS integration guidance.
 - [Startup configuration](startup-configuration.md): selecting the launcher app
   directory through a startup configuration file.
 - [Validation coverage](validation-coverage.md): behavior covered by current

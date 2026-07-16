@@ -1,8 +1,21 @@
 use eframe::egui;
+use std::sync::Arc;
 use system_control_center::{
-    fonts, native_options, SystemControlCenterApp, APP_ID, APP_TITLE, CURSOR_PRIMING_ICON,
-    INITIAL_CONFIRMATION,
+    fonts, native_options, AppId, AppLaunchClient, LaunchFailure, SystemControlCenterApp, APP_ID,
+    APP_TITLE, CURSOR_PRIMING_ICON, INITIAL_CONFIRMATION,
 };
+
+struct FakeLaunchClient;
+
+impl AppLaunchClient for FakeLaunchClient {
+    fn start(&self, _id: &AppId) -> Result<(), LaunchFailure> {
+        Ok(())
+    }
+}
+
+fn test_app() -> SystemControlCenterApp {
+    SystemControlCenterApp::with_launcher_items_and_client(Vec::new(), Arc::new(FakeLaunchClient))
+}
 
 #[test]
 fn it_exposes_the_window_title() {
@@ -38,7 +51,7 @@ fn it_sets_the_native_fullscreen_mode() {
 
 #[test]
 fn it_starts_without_a_confirmed_button_press() {
-    let app = SystemControlCenterApp::new();
+    let app = test_app();
 
     assert_eq!(app.button_presses(), 0);
     assert_eq!(app.confirmation_text(), INITIAL_CONFIRMATION);
@@ -46,7 +59,7 @@ fn it_starts_without_a_confirmed_button_press() {
 
 #[test]
 fn it_records_button_press_confirmation() {
-    let mut app = SystemControlCenterApp::new();
+    let mut app = test_app();
 
     app.register_button_press();
     app.register_button_press();
@@ -57,7 +70,7 @@ fn it_records_button_press_confirmation() {
 
 #[test]
 fn it_waits_for_pointer_position_before_cursor_priming() {
-    let mut app = SystemControlCenterApp::new();
+    let mut app = test_app();
 
     assert!(!app.prime_cursor_if_pointer_known(false));
 
@@ -66,7 +79,7 @@ fn it_waits_for_pointer_position_before_cursor_priming() {
 
 #[test]
 fn it_primes_cursor_once_after_pointer_position_is_known() {
-    let mut app = SystemControlCenterApp::new();
+    let mut app = test_app();
 
     assert!(app.prime_cursor_if_pointer_known(true));
     assert!(!app.prime_cursor_if_pointer_known(true));

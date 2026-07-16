@@ -26,7 +26,7 @@ CJK URL. If the file already exists, it is left in place.
 | --- | --- | --- |
 | Format | `vorbere run fmt` | Runs `cargo fmt --all`. |
 | Format check | `vorbere run fmt-check` | Runs `cargo fmt --all -- --check`. |
-| Clippy | `vorbere run clippy` | Runs `assets`, then `cargo clippy --all-targets -- -D warnings`. |
+| Clippy | `vorbere run clippy` | Runs `assets`, then `cargo clippy --all-targets --all-features -- -D warnings`. |
 | Check | `vorbere run check` | Runs `fmt-check` and `clippy`. |
 
 `check` is the default static analysis entry point.
@@ -37,7 +37,7 @@ CJK URL. If the file already exists, it is left in place.
 vorbere run test
 ```
 
-Runs `check`, then `build`, then `cargo test --all`.
+Runs `check`, then `build`, then `cargo test --all --all-features`.
 
 ## Vulnerability Scan
 
@@ -51,8 +51,8 @@ Runs `cargo audit`. The devcontainer installs `cargo-audit`.
 
 | Task | Command | Behavior |
 | --- | --- | --- |
-| Linux x86_64 | `vorbere run linux-x86_64` | Builds `x86_64-unknown-linux-gnu` in release mode. |
-| Linux arm64 | `vorbere run linux-arm64` | Requires `aarch64-linux-gnu-gcc`, then builds `aarch64-unknown-linux-gnu` in release mode. |
+| Linux x86_64 | `vorbere run linux-x86_64` | Builds `x86_64-unknown-linux-gnu` in release mode with `systemd-dbus`. |
+| Linux arm64 | `vorbere run linux-arm64` | Requires `aarch64-linux-gnu-gcc`, then builds `aarch64-unknown-linux-gnu` in release mode with `systemd-dbus`. |
 | Release build | `vorbere run release-build` | Builds both Linux release targets. |
 | Release archives | `vorbere run release-archives` | Creates compressed archives from both release binaries. |
 | Release | `vorbere run release` | Runs `release-archives`. |

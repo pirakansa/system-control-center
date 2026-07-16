@@ -38,7 +38,7 @@ tasks:
 
   clippy:
     depends_on: [assets]
-    run: cargo clippy --all-targets -- -D warnings
+    run: cargo clippy --all-targets --all-features -- -D warnings
     desc: Run clippy with warnings denied
 
   check:
@@ -47,7 +47,7 @@ tasks:
 
   test:
     depends_on: [check, build]
-    run: cargo test --all
+    run: cargo test --all --all-features
     desc: Run test suite
 # cargo install cargo-audit
   vulnerability:
@@ -60,7 +60,7 @@ tasks:
 
   linux-x86_64:
     depends_on: [assets]
-    run: cargo build --release --target x86_64-unknown-linux-gnu
+    run: cargo build --release --target x86_64-unknown-linux-gnu --features systemd-dbus
     desc: Build release binary for Linux x86_64
 
   linux-arm64:
@@ -71,7 +71,7 @@ tasks:
         echo "Rebuild the devcontainer or install gcc-aarch64-linux-gnu."
         exit 127
       }
-      cargo build --release --target aarch64-unknown-linux-gnu
+      cargo build --release --target aarch64-unknown-linux-gnu --features systemd-dbus
     desc: Build release binary for Linux arm64
 
   release-build:

@@ -1,53 +1,72 @@
 # Launcher Apps
 
-This guide explains how to populate the launcher grid with local JSON app
-definitions.
+## Configure The App Directory
 
-## Default App Directory
+By default, startup reads apps from `apps` relative to the process working
+directory. A startup configuration can select another directory:
 
-By default, startup loads launcher app files from `apps` relative to the
-process working directory.
+```json
+{
+  "apps_dir": "/data/apps"
+}
+```
 
-If the directory does not exist, the app starts with an empty launcher grid. The
-directory is not created automatically.
+Run with `system-control-center --config path/to/config.json`. Relative
+`apps_dir` values are resolved from the configuration file's parent directory.
 
 ## Add An App
 
-Create one `.json` file per launcher app:
+Create a directory whose name exactly matches the app ID, then add
+`launcher.json`:
+
+```text
+/data/apps/network/launcher.json
+```
 
 ```json
 {
+  "id": "network",
   "label": "Network",
   "short_label": "NET",
   "color": [0, 150, 136],
-  "command": "system-control-network"
+  "auto_start": false
 }
 ```
 
-Only `label` is required. The optional `command` value is parsed and stored for
-future use, but the current app does not execute it.
+The ID is required and must contain 1 through 64 lowercase ASCII letters,
+digits, `-`, or `_`; the first character cannot be `-` or `_`. Unknown fields
+are rejected. The old layout with JSON files directly below `apps_dir` is not
+supported.
 
-For exact field rules, defaults, sorting, and error behavior, see the
-[launcher app discovery reference](../specifications/launcher-app-discovery.md).
+Set `auto_start` to `true` to request the app once when the control center
+starts. Selecting a tile requests the same start manually. The tile displays
+starting, successful, or classified failure state.
 
-## Use A Custom Directory
-
-Create a startup configuration file:
-
-```json
-{
-  "apps_dir": "apps"
-}
-```
-
-Then run the binary with:
+Normal development builds print the generated unit name instead of connecting
+to the system bus. Linux release tasks enable the `systemd-dbus` feature. A
+manual production build can enable the same client explicitly:
 
 ```bash
-system-control-center --config config/system-control-center.json
+cargo build --release --features systemd-dbus
 ```
 
-Relative `apps_dir` values are resolved relative to the configuration file's
-parent directory. Absolute paths are used as-is.
+## Prepare The Runtime
 
-For full argument parsing and startup error behavior, see the
-[startup configuration reference](../specifications/startup-configuration.md).
+The control center only sends the systemd request. The target OS must install a
+template unit matching the configured app directory and provide the app runtime:
+
+```text
+/data/apps/network/
+├── launcher.json
+├── rootfs.squashfs
+├── data/
+└── environment
+```
+
+`environment` is optional. Do not store passwords, private keys, tokens, or
+other secrets in it. `APP_ARGS`, when present, follows systemd environment and
+`ExecStart` expansion rules; it is not interpreted by a shell.
+
+The complete schema, start states, failure behavior, and sample template unit
+are documented in [Launcher app discovery](../specifications/launcher-app-discovery.md)
+and [Launcher app starting](../specifications/app-launching.md).

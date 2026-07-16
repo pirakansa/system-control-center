@@ -16,11 +16,13 @@ pub use config::{
     StartupConfig, StartupConfigError,
 };
 pub use launcher::{
-    default_launcher_apps_dir, launcher_grid_columns, launcher_grid_width,
+    default_launch_client, default_launcher_apps_dir, launcher_grid_columns, launcher_grid_width,
     load_default_launcher_items, load_launcher_item_from_file, load_launcher_items_from_dir,
-    parse_launcher_item_json, LauncherItem, LauncherItemParseError, LauncherLoadError,
-    DEFAULT_LAUNCHER_APPS_DIR, DEFAULT_LAUNCHER_ICON_COLOR, LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE,
-    LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
+    parse_launcher_item_json, AppId, AppIdError, AppLaunchClient, LaunchFailure, LaunchResult,
+    LaunchState, LaunchWorker, LauncherItem, LauncherItemParseError, LauncherLoadError,
+    StdoutLaunchClient, DEFAULT_LAUNCHER_APPS_DIR, DEFAULT_LAUNCHER_ICON_COLOR, LAUNCHER_FILE_NAME,
+    LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE, LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
+    MAX_APP_ID_LENGTH, SYSTEMD_JOB_TIMEOUT_SECONDS, SYSTEMD_START_MODE,
 };
 pub use native::native_options;
 pub use responsive::{
