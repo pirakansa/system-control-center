@@ -20,8 +20,13 @@ tasks:
 
   build:
     depends_on: [assets]
-    run: cargo build --locked
+    run: cargo build
     desc: Build debug artifacts
+
+  ci-build:
+    depends_on: [assets]
+    run: cargo build --locked
+    desc: Build debug artifacts without changing Cargo.lock
 
   run:
     depends_on: [assets]
@@ -38,7 +43,7 @@ tasks:
 
   clippy:
     depends_on: [assets]
-    run: cargo clippy --all-targets -- -D warnings
+    run: cargo clippy --locked --all-targets --all-features -- -D warnings
     desc: Run clippy with warnings denied
 
   check:
@@ -46,8 +51,8 @@ tasks:
     desc: Run all lint checks
 
   test:
-    depends_on: [check, build]
-    run: cargo test --all
+    depends_on: [check]
+    run: cargo test --locked --all --all-features
     desc: Run test suite
 # cargo install cargo-audit
   vulnerability:
@@ -60,7 +65,7 @@ tasks:
 
   linux-x86_64:
     depends_on: [assets]
-    run: cargo build --release --target x86_64-unknown-linux-gnu
+    run: cargo build --release --locked --target x86_64-unknown-linux-gnu --features systemd-dbus
     desc: Build release binary for Linux x86_64
 
   linux-arm64:
@@ -71,7 +76,7 @@ tasks:
         echo "Rebuild the devcontainer or install gcc-aarch64-linux-gnu."
         exit 127
       }
-      cargo build --release --target aarch64-unknown-linux-gnu
+      cargo build --release --locked --target aarch64-unknown-linux-gnu --features systemd-dbus
     desc: Build release binary for Linux arm64
 
   release-build:
@@ -90,5 +95,5 @@ tasks:
     desc: Build and archive all release artifacts
 
   ci:
-    depends_on: [check, test, build]
+    depends_on: [check, test, ci-build]
     desc: Run CI-equivalent checks

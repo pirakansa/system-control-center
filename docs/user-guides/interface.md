@@ -11,7 +11,6 @@ The native window title is `System Control Center`. At startup, the app shows:
 - The heading `System Control Center`.
 - The status text `System control center is running.`
 - A launcher grid of apps loaded from local JSON files.
-- A confirmation message showing whether a control action has been confirmed.
 
 ## Startup Configuration
 
@@ -44,49 +43,30 @@ for the exact startup contract.
 The launcher grid loads apps from JSON files in the configured app directory.
 If that directory does not exist, the launcher starts with no app tiles.
 
-Each app JSON file requires a `label` and may provide `short_label`, `color`,
-and `command` fields. The first implementation parses `command` but does not
-execute it.
+Each app is defined by `<apps-dir>/<id>/launcher.json`. The JSON requires an
+explicit `id` and `label`, and may provide `short_label`, `color`, and
+`auto_start`.
 
-For example, create `apps/network.json`:
+For example, create `apps/network/launcher.json`:
 
 ```json
 {
+  "id": "network",
   "label": "Network",
   "short_label": "NET",
   "color": [0, 150, 136],
-  "command": "system-control-network"
+  "auto_start": false
 }
 ```
 
-Only `label` is required. See [Launcher apps](launcher-apps.md) for the setup
+The directory name must match `id`. See [Launcher apps](launcher-apps.md) for the setup
 flow and the
 [launcher app discovery reference](../specifications/launcher-app-discovery.md)
 for the full schema, defaults, ordering, and error handling behavior.
 
 Each tile has a fixed icon area, text label, and click target.
-Clicking any tile records one confirmed control action. The app does not yet
-open app-specific screens or run external commands.
-
-## Confirmation Text
-
-The confirmation text starts as:
-
-```text
-No control action has been confirmed yet.
-```
-
-After one tile click, it becomes:
-
-```text
-Control action confirmed 1 time.
-```
-
-After additional clicks, the count is pluralized:
-
-```text
-Control action confirmed 2 times.
-```
+Clicking a tile requests its fixed systemd template unit on a background worker.
+The tile displays `Starting`, `Started`, or a classified failure message.
 
 ## Responsive Layout
 

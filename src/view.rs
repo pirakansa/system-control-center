@@ -14,6 +14,8 @@ pub fn display_area_width(available_width: f32, max_content_width: f32) -> f32 {
 }
 
 pub(crate) fn show_control_center(app: &mut SystemControlCenterApp, ui: &mut egui::Ui) {
+    app.queue_auto_start_once();
+    app.collect_launch_results();
     let (target_scale, max_content_width) = responsive::viewport_responsive_metrics(ui.ctx());
     responsive::apply_responsive_scale(ui.ctx(), target_scale);
 
@@ -25,18 +27,17 @@ pub(crate) fn show_control_center(app: &mut SystemControlCenterApp, ui: &mut egu
                 ui.add_space(22.0);
             });
 
-            if launcher::show_launcher_grid(ui, app.launcher_items()).is_some() {
-                app.register_button_press();
+            if let Some(id) = launcher::show_launcher_grid(ui, app.launcher_entries()) {
+                app.request_app_start(&id);
             }
-
-            ui.add_space(12.0);
-            ui.vertical_centered(|ui| {
-                ui.label(app.confirmation_text());
-            });
         });
     });
 
     prime_cursor_when_pointer_is_ready(app, ui.ctx());
+    if app.has_starting_apps() {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(50));
+    }
 }
 
 fn show_display_area(

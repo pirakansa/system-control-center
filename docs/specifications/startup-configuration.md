@@ -41,7 +41,7 @@ Out of scope:
 - Environment variable configuration.
 - TOML, YAML, or other configuration formats.
 - Runtime reloading after startup.
-- Executing launcher app `command` values.
+- Configuring arbitrary launcher commands or systemd units.
 
 ## Command-Line Interface
 
@@ -159,14 +159,14 @@ Non-errors:
 - No configuration file is provided.
 - The resolved launcher app directory does not exist.
 - The resolved launcher app directory exists and is empty.
-- Individual invalid launcher app JSON files exist beside valid launcher app
-  files.
+- Individual invalid launcher app definitions exist beside valid app
+  directories.
 
 Invalid launcher app JSON files continue to be skipped by launcher discovery so
 valid launcher apps can still appear.
 
-Error messages must avoid logging JSON contents, command contents, personal
-data, or authentication data.
+Error messages must avoid logging JSON contents, personal data, or
+authentication data.
 
 ## Compatibility
 
@@ -176,8 +176,7 @@ provided:
 - The launcher app directory remains `apps`.
 - The native window starts in windowed mode.
 - Missing `apps` still produces an empty launcher list.
-- Existing launcher app JSON parsing, sorting, defaults, and UI behavior remain
-  unchanged.
+- Launcher discovery follows the current nested `launcher.json` contract.
 - Existing public APIs are extended without removing the default constructor or
   launcher discovery helpers.
 
@@ -240,7 +239,7 @@ Use the standard validation commands before changing this behavior:
 ```bash
 vorbere run check
 vorbere run test
-vorbere run build
+vorbere run ci-build
 ```
 
 ## Risks

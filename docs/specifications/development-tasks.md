@@ -17,7 +17,8 @@ CJK URL. If the file already exists, it is left in place.
 
 | Task | Command | Behavior |
 | --- | --- | --- |
-| Build | `vorbere run build` | Runs `assets`, then `cargo build --locked`. |
+| Build | `vorbere run build` | Runs `assets`, then `cargo build`; intended for normal development. |
+| CI build | `vorbere run ci-build` | Runs `assets`, then `cargo build --locked`; fails rather than changing `Cargo.lock`. |
 | Run | `vorbere run run` | Runs `assets`, then starts the app with `RUST_LOG=debug cargo run`. |
 
 ## Formatting And Static Checks
@@ -26,7 +27,7 @@ CJK URL. If the file already exists, it is left in place.
 | --- | --- | --- |
 | Format | `vorbere run fmt` | Runs `cargo fmt --all`. |
 | Format check | `vorbere run fmt-check` | Runs `cargo fmt --all -- --check`. |
-| Clippy | `vorbere run clippy` | Runs `assets`, then `cargo clippy --all-targets -- -D warnings`. |
+| Clippy | `vorbere run clippy` | Runs `assets`, then `cargo clippy --locked --all-targets --all-features -- -D warnings`. |
 | Check | `vorbere run check` | Runs `fmt-check` and `clippy`. |
 
 `check` is the default static analysis entry point.
@@ -37,7 +38,8 @@ CJK URL. If the file already exists, it is left in place.
 vorbere run test
 ```
 
-Runs `check`, then `build`, then `cargo test --all`.
+Runs `check`, then `cargo test --locked --all --all-features`. It does not run
+the mutable development build before checking the lock file.
 
 ## Vulnerability Scan
 
@@ -51,8 +53,8 @@ Runs `cargo audit`. The devcontainer installs `cargo-audit`.
 
 | Task | Command | Behavior |
 | --- | --- | --- |
-| Linux x86_64 | `vorbere run linux-x86_64` | Builds `x86_64-unknown-linux-gnu` in release mode. |
-| Linux arm64 | `vorbere run linux-arm64` | Requires `aarch64-linux-gnu-gcc`, then builds `aarch64-unknown-linux-gnu` in release mode. |
+| Linux x86_64 | `vorbere run linux-x86_64` | Builds `x86_64-unknown-linux-gnu` in release mode with `--locked` and `systemd-dbus`. |
+| Linux arm64 | `vorbere run linux-arm64` | Requires `aarch64-linux-gnu-gcc`, then builds `aarch64-unknown-linux-gnu` in release mode with `--locked` and `systemd-dbus`. |
 | Release build | `vorbere run release-build` | Builds both Linux release targets. |
 | Release archives | `vorbere run release-archives` | Creates compressed archives from both release binaries. |
 | Release | `vorbere run release` | Runs `release-archives`. |
@@ -68,4 +70,5 @@ The release archives are written to the repository root:
 vorbere run ci
 ```
 
-Runs the same task chain as local CI preparation: `check`, `test`, and `build`.
+Runs the same task chain as local CI preparation: `check`, `test`, and
+`ci-build`. All Cargo commands in this chain reject lock-file changes.

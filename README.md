@@ -40,5 +40,6 @@ vorbere run run
 - [Launcher apps guide](docs/user-guides/launcher-apps.md)
 - [Application behavior reference](docs/specifications/application-behavior.md)
 - [Launcher app discovery reference](docs/specifications/launcher-app-discovery.md)
+- [Launcher app starting reference](docs/specifications/app-launching.md)
 - [Startup configuration reference](docs/specifications/startup-configuration.md)
 - [Development tasks reference](docs/specifications/development-tasks.md)

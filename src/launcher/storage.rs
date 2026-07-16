@@ -6,9 +6,10 @@ use std::{
 };
 use thiserror::Error;
 
-use super::{LauncherItem, DEFAULT_LAUNCHER_ICON_COLOR};
+use super::{AppId, AppIdError, LauncherDefinition, DEFAULT_LAUNCHER_ICON_COLOR};
 
 pub const DEFAULT_LAUNCHER_APPS_DIR: &str = "apps";
+pub const LAUNCHER_FILE_NAME: &str = "launcher.json";
 
 #[derive(Debug, Error)]
 pub enum LauncherLoadError {
@@ -19,12 +20,16 @@ pub enum LauncherLoadError {
 }
 
 #[derive(Debug, Error)]
-pub enum LauncherItemParseError {
+pub enum LauncherDefinitionParseError {
     #[error("invalid launcher app JSON in {path}: {source}")]
     InvalidJson {
         path: PathBuf,
         source: serde_json::Error,
     },
+    #[error("invalid launcher app ID in {path}")]
+    InvalidId { path: PathBuf, source: AppIdError },
+    #[error("launcher app directory does not match its ID in {path}")]
+    DirectoryMismatch { path: PathBuf },
     #[error("launcher app label is empty in {path}")]
     EmptyLabel { path: PathBuf },
     #[error("launcher app short label is empty in {path}")]
@@ -32,30 +37,31 @@ pub enum LauncherItemParseError {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct LauncherItemJson {
+    id: String,
     label: String,
     short_label: Option<String>,
     color: Option<[u8; 3]>,
-    command: Option<String>,
+    #[serde(default)]
+    auto_start: bool,
 }
 
 pub fn default_launcher_apps_dir() -> PathBuf {
     PathBuf::from(DEFAULT_LAUNCHER_APPS_DIR)
 }
 
-pub fn load_default_launcher_items() -> Result<Vec<LauncherItem>, LauncherLoadError> {
+pub fn load_default_launcher_items() -> Result<Vec<LauncherDefinition>, LauncherLoadError> {
     load_launcher_items_from_dir(default_launcher_apps_dir())
 }
 
 pub fn load_launcher_items_from_dir(
     directory: impl AsRef<Path>,
-) -> Result<Vec<LauncherItem>, LauncherLoadError> {
+) -> Result<Vec<LauncherDefinition>, LauncherLoadError> {
     let directory = directory.as_ref();
-
     if !directory.exists() {
         return Ok(Vec::new());
     }
-
     if !directory.is_dir() {
         return Err(LauncherLoadError::NotDirectory {
             path: directory.to_owned(),
@@ -69,27 +75,31 @@ pub fn load_launcher_items_from_dir(
 
     let mut items = Vec::new();
     for entry in entries.filter_map(Result::ok) {
-        let path = entry.path();
-        if !is_launcher_json_file(&path) {
+        let app_directory = entry.path();
+        if !app_directory.is_dir() {
             continue;
         }
 
-        if let Ok(item) = load_launcher_item_from_file(&path) {
+        let launcher_path = app_directory.join(LAUNCHER_FILE_NAME);
+        if !launcher_path.is_file() {
+            continue;
+        }
+
+        if let Ok(item) = load_launcher_item_from_file(&launcher_path) {
             items.push(item);
         }
     }
 
     sort_launcher_items(&mut items);
-
     Ok(items)
 }
 
 pub fn load_launcher_item_from_file(
     path: impl AsRef<Path>,
-) -> Result<LauncherItem, LauncherItemParseError> {
+) -> Result<LauncherDefinition, LauncherDefinitionParseError> {
     let path = path.as_ref();
     let contents =
-        fs::read_to_string(path).map_err(|source| LauncherItemParseError::InvalidJson {
+        fs::read_to_string(path).map_err(|source| LauncherDefinitionParseError::InvalidJson {
             path: path.to_owned(),
             source: serde_json::Error::io(source),
         })?;
@@ -100,13 +110,23 @@ pub fn load_launcher_item_from_file(
 pub fn parse_launcher_item_json(
     contents: &str,
     source_path: impl AsRef<Path>,
-) -> Result<LauncherItem, LauncherItemParseError> {
+) -> Result<LauncherDefinition, LauncherDefinitionParseError> {
     let source_path = source_path.as_ref();
-    let raw: LauncherItemJson =
-        serde_json::from_str(contents).map_err(|source| LauncherItemParseError::InvalidJson {
+    let raw: LauncherItemJson = serde_json::from_str(contents).map_err(|source| {
+        LauncherDefinitionParseError::InvalidJson {
+            path: source_path.to_owned(),
+            source,
+        }
+    })?;
+
+    let id = raw
+        .id
+        .parse::<AppId>()
+        .map_err(|source| LauncherDefinitionParseError::InvalidId {
             path: source_path.to_owned(),
             source,
         })?;
+    validate_directory_name(&id, source_path)?;
 
     let label = parse_required_label(&raw.label, source_path)?;
     let short_label = parse_short_label(raw.short_label, &label, source_path)?;
@@ -116,27 +136,41 @@ pub fn parse_launcher_item_json(
         DEFAULT_LAUNCHER_ICON_COLOR.2,
     ]);
 
-    Ok(LauncherItem {
+    Ok(LauncherDefinition {
+        id,
         label,
         short_label,
         color: (red, green, blue),
-        command: raw.command,
-        source_path: source_path.to_owned(),
+        auto_start: raw.auto_start,
     })
 }
 
-fn is_launcher_json_file(path: &Path) -> bool {
-    path.extension().and_then(|extension| extension.to_str()) == Some("json")
-}
-
-fn parse_required_label(label: &str, source_path: &Path) -> Result<String, LauncherItemParseError> {
-    let label = label.trim().to_owned();
-    if label.is_empty() {
-        return Err(LauncherItemParseError::EmptyLabel {
+fn validate_directory_name(
+    id: &AppId,
+    source_path: &Path,
+) -> Result<(), LauncherDefinitionParseError> {
+    let directory_name = source_path
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str());
+    if directory_name != Some(id.as_str()) {
+        return Err(LauncherDefinitionParseError::DirectoryMismatch {
             path: source_path.to_owned(),
         });
     }
+    Ok(())
+}
 
+fn parse_required_label(
+    label: &str,
+    source_path: &Path,
+) -> Result<String, LauncherDefinitionParseError> {
+    let label = label.trim().to_owned();
+    if label.is_empty() {
+        return Err(LauncherDefinitionParseError::EmptyLabel {
+            path: source_path.to_owned(),
+        });
+    }
     Ok(label)
 }
 
@@ -144,20 +178,22 @@ fn parse_short_label(
     short_label: Option<String>,
     label: &str,
     source_path: &Path,
-) -> Result<String, LauncherItemParseError> {
+) -> Result<String, LauncherDefinitionParseError> {
     match short_label {
         Some(value) => {
             let value = value.trim().to_owned();
             if value.is_empty() {
-                return Err(LauncherItemParseError::EmptyShortLabel {
+                return Err(LauncherDefinitionParseError::EmptyShortLabel {
                     path: source_path.to_owned(),
                 });
             }
             Ok(value)
         }
-        None => derive_short_label(label).ok_or_else(|| LauncherItemParseError::EmptyShortLabel {
-            path: source_path.to_owned(),
-        }),
+        None => {
+            derive_short_label(label).ok_or_else(|| LauncherDefinitionParseError::EmptyShortLabel {
+                path: source_path.to_owned(),
+            })
+        }
     }
 }
 
@@ -171,19 +207,17 @@ fn derive_short_label(label: &str) -> Option<String> {
             .take(3)
             .filter_map(|word| word.chars().next())
             .collect::<String>()
-    };
-    let short_label = short_label.to_ascii_uppercase();
+    }
+    .to_ascii_uppercase();
 
     (!short_label.is_empty()).then_some(short_label)
 }
 
-fn sort_launcher_items(items: &mut [LauncherItem]) {
+fn sort_launcher_items(items: &mut [LauncherDefinition]) {
     items.sort_by(|left, right| {
         let label_order = left.label.to_lowercase().cmp(&right.label.to_lowercase());
         if label_order == Ordering::Equal {
-            left.source_path
-                .file_name()
-                .cmp(&right.source_path.file_name())
+            left.id.as_str().cmp(right.id.as_str())
         } else {
             label_order
         }
@@ -196,176 +230,157 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
-    fn parses_launcher_item_json_with_explicit_fields() {
+    fn parses_strict_launcher_definition() {
         let item = parse_launcher_item_json(
             r#"{
+                "id": "network",
                 "label": "Network",
                 "short_label": "NET",
                 "color": [0, 150, 136],
-                "command": "system-control-network"
+                "auto_start": true
             }"#,
-            "network.json",
+            "apps/network/launcher.json",
         )
-        .expect("valid app JSON should parse");
+        .expect("valid definition should parse");
 
-        assert_eq!(item.label, "Network");
-        assert_eq!(item.short_label, "NET");
+        assert_eq!(item.id.as_str(), "network");
         assert_eq!(item.color, (0, 150, 136));
-        assert_eq!(item.command.as_deref(), Some("system-control-network"));
+        assert!(item.auto_start);
     }
 
     #[test]
-    fn derives_missing_short_label_and_color() {
-        let item = parse_launcher_item_json(r#"{ "label": "Power Manager" }"#, "power.json")
-            .expect("missing optional fields should use defaults");
+    fn defaults_optional_fields() {
+        let item = parse_launcher_item_json(
+            r#"{ "id": "power", "label": "Power Manager" }"#,
+            "apps/power/launcher.json",
+        )
+        .expect("optional fields should default");
 
         assert_eq!(item.short_label, "PM");
         assert_eq!(item.color, DEFAULT_LAUNCHER_ICON_COLOR);
+        assert!(!item.auto_start);
     }
 
     #[test]
-    fn derives_single_word_short_label() {
-        let item = parse_launcher_item_json(r#"{ "label": "Display" }"#, "display.json")
-            .expect("single word label should derive a short label");
+    fn rejects_missing_id_and_unknown_fields() {
+        for contents in [
+            r#"{ "label": "Network" }"#,
+            r#"{ "id": "network", "label": "Network", "command": "app" }"#,
+            r#"{ "id": "network", "label": "Network", "unit": "other.service" }"#,
+        ] {
+            assert!(matches!(
+                parse_launcher_item_json(contents, "apps/network/launcher.json"),
+                Err(LauncherDefinitionParseError::InvalidJson { .. })
+            ));
+        }
+    }
 
-        assert_eq!(item.short_label, "DIS");
+    #[test]
+    fn rejects_invalid_id_and_directory_mismatch() {
+        assert!(matches!(
+            parse_launcher_item_json(
+                r#"{ "id": "Network", "label": "Network" }"#,
+                "apps/Network/launcher.json"
+            ),
+            Err(LauncherDefinitionParseError::InvalidId { .. })
+        ));
+        assert!(matches!(
+            parse_launcher_item_json(
+                r#"{ "id": "network", "label": "Network" }"#,
+                "apps/wifi/launcher.json"
+            ),
+            Err(LauncherDefinitionParseError::DirectoryMismatch { .. })
+        ));
     }
 
     #[test]
     fn rejects_empty_labels() {
         assert!(matches!(
-            parse_launcher_item_json(r#"{ "label": "   " }"#, "empty.json"),
-            Err(LauncherItemParseError::EmptyLabel { .. })
+            parse_launcher_item_json(
+                r#"{ "id": "network", "label": "   " }"#,
+                "apps/network/launcher.json"
+            ),
+            Err(LauncherDefinitionParseError::EmptyLabel { .. })
         ));
-    }
-
-    #[test]
-    fn rejects_empty_short_labels() {
         assert!(matches!(
             parse_launcher_item_json(
-                r#"{ "label": "Network", "short_label": "   " }"#,
-                "network.json"
+                r#"{ "id": "network", "label": "Network", "short_label": " " }"#,
+                "apps/network/launcher.json"
             ),
-            Err(LauncherItemParseError::EmptyShortLabel { .. })
+            Err(LauncherDefinitionParseError::EmptyShortLabel { .. })
         ));
     }
 
     #[test]
-    fn rejects_invalid_launcher_item_json() {
-        assert!(matches!(
-            parse_launcher_item_json("{", "broken.json"),
-            Err(LauncherItemParseError::InvalidJson { .. })
-        ));
-    }
-
-    #[test]
-    fn returns_empty_list_for_missing_directory() {
-        let directory = unique_test_path("missing");
-
-        let items = load_launcher_items_from_dir(directory)
-            .expect("missing directory should be an empty app source");
-
-        assert!(items.is_empty());
-    }
-
-    #[test]
-    fn returns_empty_list_for_empty_directory() {
-        let directory = create_test_dir("empty");
-
-        let items = load_launcher_items_from_dir(&directory)
-            .expect("empty directory should be an empty app source");
-
-        assert!(items.is_empty());
-
-        remove_test_dir(directory);
-    }
-
-    #[test]
-    fn loads_valid_json_files_from_directory_in_stable_order() {
-        let directory = create_test_dir("valid");
+    fn loads_only_nested_launcher_files_and_skips_invalid_apps() {
+        let directory = create_test_dir("nested");
+        write_app(
+            &directory,
+            "updates",
+            r#"{ "id": "updates", "label": "Updates" }"#,
+        );
+        write_app(
+            &directory,
+            "audio",
+            r#"{ "id": "audio", "label": "Audio" }"#,
+        );
+        write_app(
+            &directory,
+            "zeta",
+            r#"{ "id": "zeta", "label": "Settings" }"#,
+        );
+        write_app(
+            &directory,
+            "alpha",
+            r#"{ "id": "alpha", "label": "settings" }"#,
+        );
+        write_app(
+            &directory,
+            "broken",
+            r#"{ "id": "broken", "label": "Audio", "command": "no" }"#,
+        );
         fs::write(
-            directory.join("zeta.json"),
-            r#"{ "label": "Updates", "short_label": "UPD" }"#,
+            directory.join("legacy.json"),
+            r#"{ "id": "legacy", "label": "Legacy" }"#,
         )
-        .expect("test fixture should be writable");
-        fs::write(
-            directory.join("alpha.json"),
-            r#"{ "label": "Audio", "short_label": "AUD" }"#,
-        )
-        .expect("test fixture should be writable");
-        fs::write(directory.join("ignored.txt"), "not an app")
-            .expect("test fixture should be writable");
+        .expect("legacy fixture should be writable");
 
-        let items =
-            load_launcher_items_from_dir(&directory).expect("valid launcher directory should load");
+        let items = load_launcher_items_from_dir(&directory).expect("directory should load");
 
         assert_eq!(
             items
                 .iter()
-                .map(|item| item.label.as_str())
+                .map(|item| item.id.as_str())
                 .collect::<Vec<_>>(),
-            vec!["Audio", "Updates"]
+            vec!["audio", "alpha", "zeta", "updates"]
         );
-
         remove_test_dir(directory);
     }
 
     #[test]
-    fn sorts_matching_labels_by_source_file_name() {
-        let directory = create_test_dir("matching-labels");
-        fs::write(
-            directory.join("zeta.json"),
-            r#"{ "label": "Settings", "short_label": "ZED" }"#,
-        )
-        .expect("test fixture should be writable");
-        fs::write(
-            directory.join("alpha.json"),
-            r#"{ "label": "settings", "short_label": "ALP" }"#,
-        )
-        .expect("test fixture should be writable");
+    fn missing_directory_is_empty_and_file_source_is_rejected() {
+        let missing = unique_test_path("missing");
+        assert!(load_launcher_items_from_dir(missing).unwrap().is_empty());
 
-        let items =
-            load_launcher_items_from_dir(&directory).expect("valid launcher directory should load");
+        let empty = create_test_dir("empty");
+        assert!(load_launcher_items_from_dir(&empty).unwrap().is_empty());
+        remove_test_dir(empty);
 
-        assert_eq!(
-            items
-                .iter()
-                .map(|item| item.short_label.as_str())
-                .collect::<Vec<_>>(),
-            vec!["ALP", "ZED"]
-        );
-
-        remove_test_dir(directory);
-    }
-
-    #[test]
-    fn skips_invalid_json_files_when_loading_directory() {
-        let directory = create_test_dir("invalid");
-        fs::write(directory.join("valid.json"), r#"{ "label": "Security" }"#)
-            .expect("test fixture should be writable");
-        fs::write(directory.join("broken.json"), "{").expect("test fixture should be writable");
-
-        let items = load_launcher_items_from_dir(&directory)
-            .expect("invalid app files should not prevent valid apps from loading");
-
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0].label, "Security");
-
-        remove_test_dir(directory);
-    }
-
-    #[test]
-    fn errors_when_source_path_is_not_directory() {
-        let directory = create_test_dir("file-source");
-        let source = directory.join("apps.json");
-        fs::write(&source, r#"{ "label": "Settings" }"#).expect("test fixture should be writable");
-
+        let directory = create_test_dir("file");
+        let file = directory.join("apps");
+        fs::write(&file, "not a directory").expect("fixture should be writable");
         assert!(matches!(
-            load_launcher_items_from_dir(&source),
+            load_launcher_items_from_dir(&file),
             Err(LauncherLoadError::NotDirectory { .. })
         ));
-
         remove_test_dir(directory);
+    }
+
+    fn write_app(directory: &Path, id: &str, contents: &str) {
+        let app_directory = directory.join(id);
+        fs::create_dir_all(&app_directory).expect("app directory should be created");
+        fs::write(app_directory.join(LAUNCHER_FILE_NAME), contents)
+            .expect("launcher fixture should be writable");
     }
 
     fn create_test_dir(name: &str) -> PathBuf {
@@ -379,7 +394,6 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .expect("system clock should be after Unix epoch")
             .as_nanos();
-
         std::env::temp_dir().join(format!(
             "system-control-center-launcher-{name}-{}-{timestamp}",
             std::process::id()

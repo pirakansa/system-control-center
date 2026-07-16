@@ -31,6 +31,8 @@ Use these when you need exact implemented contracts.
   contracts for build, test, check, assets, and release commands.
 - [Launcher app discovery](specifications/launcher-app-discovery.md): JSON app
   schema, directory loading, ordering, defaults, and error behavior.
+- [Launcher app starting](specifications/app-launching.md): validated app start
+  requests, UI states, systemd behavior, and integration guidance.
 - [Startup configuration](specifications/startup-configuration.md): startup
   argument parsing and launcher app directory selection.
 - [Validation coverage](specifications/validation-coverage.md): behavior covered

@@ -29,20 +29,34 @@ a substitute for the code; code and passing tests remain the source of truth.
   displays.
 - Mapping size classes to UI scale constants.
 - Preserving the adapter-reported `max_texture_dimension_2d`.
-- Parsing launcher app JSON with explicit fields.
+- Parsing strict launcher app JSON with an explicit validated ID.
 - Deriving missing launcher short labels and default colors.
 - Rejecting empty launcher labels.
 - Rejecting empty launcher short labels.
 - Rejecting invalid launcher app JSON during direct parsing.
 - Returning an empty launcher list for a missing app directory.
 - Returning an empty launcher list for an empty app directory.
-- Loading valid launcher JSON files in stable order.
-- Sorting matching launcher labels by source file name.
+- Rejecting missing IDs, invalid IDs, unknown fields, and directory mismatches.
+- Ignoring the removed direct-child JSON layout.
+- Loading nested `launcher.json` files in stable order.
 - Skipping invalid launcher JSON files during directory loading.
 - Reporting an error when the launcher source path is not a directory.
 - Calculating launcher grid columns from available width.
 - Calculating launcher grid width from column count.
 - Reserving display-area side padding before sizing content.
+- Building fixed systemd unit names only from validated IDs.
+- Processing launch requests sequentially and continuing after a failure.
+- Queuing only automatic-start apps in display order, preserving non-selected
+  apps as idle, and continuing with later apps after a classified failure.
+- Keeping app construction free of worker creation and start requests.
+- Running the automatic-start pass only once when explicitly started by the UI.
+- Ignoring duplicate manual requests while an app is starting.
+- Classifying systemd unit errors, request errors, and job completion results
+  without connecting to the system bus.
+- Keeping the systemd start mode at `replace` and job timeout at 30 seconds.
+- Ignoring unrelated systemd job completions before matching the requested job.
+- Handling matching job success, matching job failure, signal decode failure,
+  completion stream termination, and timeout with fake streams and timers.
 
 `src/fonts.rs` covers:
 
@@ -56,8 +70,6 @@ a substitute for the code; code and passing tests remain the source of truth.
 
 - Public application title and application ID constants.
 - Native window title, application ID, and fullscreen mode in `native_options`.
-- Initial app state before any confirmed action.
-- Confirmation count changes after button presses.
 - Cursor priming waits for a known pointer position.
 - Cursor priming runs only once after the pointer is known.
 - Cursor priming uses a non-default cursor icon.
@@ -70,7 +82,7 @@ Use these commands before opening a pull request:
 ```bash
 vorbere run check
 vorbere run test
-vorbere run build
+vorbere run ci-build
 ```
 
 Documentation-only changes do not alter runtime behavior, but these commands

@@ -23,32 +23,31 @@ documented in [Launcher app discovery](launcher-app-discovery.md).
 
 ## App State
 
-`SystemControlCenterApp` stores three pieces of runtime state:
+`SystemControlCenterApp` stores launcher definitions and launch runtime state:
 
-- `button_presses`: the number of launcher tile activations.
 - `cursor_primed`: whether the cursor workaround has already run.
-- `launcher_items`: apps loaded from the launcher app directory.
+- `launcher_entries`: immutable app definitions loaded from the launcher app
+  directory, each paired with an app-owned launch state.
+- A launch client that is converted into a background FIFO worker only when the
+  first manual or automatic request is queued.
+- Whether the one-time automatic-start pass has already run.
 
-New app instances start with `button_presses = 0` and `cursor_primed = false`.
+New app instances start with `cursor_primed = false`.
 `SystemControlCenterApp::new()` loads launcher items from the default launcher
 app directory. Startup code uses the configured launcher app directory resolved
 from startup configuration.
 
 ## Launcher Activation
 
-The launcher grid renders the loaded launcher items. Clicking any launcher item
-increments `button_presses` by one. The parsed `command` value on a launcher
-item is not executed.
+Constructing the app loads definitions but does not create a worker or queue
+automatic starts. The first UI update performs the automatic-start pass once,
+after native UI creation has succeeded.
 
-## Confirmation Text
-
-Confirmation text is derived from `button_presses`:
-
-| Count | Text |
-| --- | --- |
-| `0` | `No control action has been confirmed yet.` |
-| `1` | `Control action confirmed 1 time.` |
-| `n > 1` | `Control action confirmed {n} times.` |
+The launcher grid renders the loaded launcher entries. Clicking an item queues its
+validated ID on the background launch worker. A second click while the app is
+`Starting` is ignored. Completed worker results are collected without blocking
+the UI and shown on the tile. Configured automatic starts use the same queue
+once in display order.
 
 ## Responsive Size Classes
 
