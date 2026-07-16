@@ -77,7 +77,7 @@ unit names cannot be constructed from an unvalidated string.
 
 Files are parsed independently. An invalid definition is skipped without
 preventing other valid apps from loading. Apps retain the existing deterministic
-display ordering by case-insensitive label and then source directory name.
+display ordering by case-insensitive label and then validated ID.
 
 ## Unit Contract
 

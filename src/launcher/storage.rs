@@ -142,7 +142,6 @@ pub fn parse_launcher_item_json(
         short_label,
         color: (red, green, blue),
         auto_start: raw.auto_start,
-        source_path: source_path.to_owned(),
     })
 }
 
@@ -218,10 +217,7 @@ fn sort_launcher_items(items: &mut [LauncherDefinition]) {
     items.sort_by(|left, right| {
         let label_order = left.label.to_lowercase().cmp(&right.label.to_lowercase());
         if label_order == Ordering::Equal {
-            left.source_path
-                .parent()
-                .and_then(Path::file_name)
-                .cmp(&right.source_path.parent().and_then(Path::file_name))
+            left.id.as_str().cmp(right.id.as_str())
         } else {
             label_order
         }
@@ -330,6 +326,16 @@ mod tests {
         );
         write_app(
             &directory,
+            "zeta",
+            r#"{ "id": "zeta", "label": "Settings" }"#,
+        );
+        write_app(
+            &directory,
+            "alpha",
+            r#"{ "id": "alpha", "label": "settings" }"#,
+        );
+        write_app(
+            &directory,
             "broken",
             r#"{ "id": "broken", "label": "Audio", "command": "no" }"#,
         );
@@ -346,7 +352,7 @@ mod tests {
                 .iter()
                 .map(|item| item.id.as_str())
                 .collect::<Vec<_>>(),
-            vec!["audio", "updates"]
+            vec!["audio", "alpha", "zeta", "updates"]
         );
         remove_test_dir(directory);
     }

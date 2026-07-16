@@ -52,7 +52,7 @@ impl SystemControlCenterApp {
         }
     }
 
-    pub fn queue_auto_start_once(&mut self) {
+    pub(crate) fn queue_auto_start_once(&mut self) {
         if self.auto_start_queued {
             return;
         }
@@ -107,7 +107,7 @@ impl SystemControlCenterApp {
         })
     }
 
-    pub fn collect_launch_results(&mut self) {
+    pub(crate) fn collect_launch_results(&mut self) {
         let Some(worker) = &self.launch_worker else {
             return;
         };
@@ -137,7 +137,7 @@ impl SystemControlCenterApp {
         }
     }
 
-    pub fn has_starting_apps(&self) -> bool {
+    pub(crate) fn has_starting_apps(&self) -> bool {
         self.launcher_entries
             .iter()
             .any(|entry| entry.launch_state() == LaunchState::Starting)
@@ -169,7 +169,7 @@ impl eframe::App for SystemControlCenterApp {
 mod tests {
     use super::*;
     use crate::LaunchFailure;
-    use std::sync::Mutex;
+    use std::{collections::VecDeque, sync::Mutex};
 
     #[test]
     fn starts_without_priming_the_cursor() {
@@ -237,25 +237,29 @@ mod tests {
 
     struct RecordingClient {
         calls: Arc<Mutex<Vec<String>>>,
-        failure: Option<LaunchFailure>,
+        results: Mutex<VecDeque<Result<(), LaunchFailure>>>,
     }
 
     impl AppLaunchClient for RecordingClient {
         fn start(&self, id: &AppId) -> Result<(), LaunchFailure> {
             self.calls.lock().unwrap().push(id.as_str().to_owned());
-            self.failure.map_or(Ok(()), Err)
+            self.results.lock().unwrap().pop_front().unwrap_or(Ok(()))
         }
     }
 
     #[test]
-    fn auto_starts_selected_apps_in_display_order_and_updates_states() {
+    fn auto_starts_only_selected_apps_and_continues_after_failure() {
         let calls = Arc::new(Mutex::new(Vec::new()));
-        let items = vec![test_item("audio", true), test_item("network", true)];
+        let items = vec![
+            test_item("audio", true),
+            test_item("display", false),
+            test_item("network", true),
+        ];
         let mut app = SystemControlCenterApp::with_launcher_definitions_and_client(
             items,
             Arc::new(RecordingClient {
                 calls: Arc::clone(&calls),
-                failure: None,
+                results: Mutex::new(VecDeque::from([Err(LaunchFailure::JobFailed), Ok(())])),
             }),
         );
 
@@ -268,10 +272,17 @@ mod tests {
         wait_for_results(&mut app);
 
         assert_eq!(*calls.lock().unwrap(), ["audio", "network"]);
-        assert!(app
-            .launcher_entries()
-            .iter()
-            .all(|entry| entry.launch_state() == LaunchState::Accepted));
+        assert_eq!(
+            app.launcher_entries()
+                .iter()
+                .map(LauncherEntry::launch_state)
+                .collect::<Vec<_>>(),
+            [
+                LaunchState::Failed(LaunchFailure::JobFailed),
+                LaunchState::Idle,
+                LaunchState::Accepted,
+            ]
+        );
     }
 
     #[test]
@@ -281,7 +292,7 @@ mod tests {
             vec![test_item("network", false)],
             Arc::new(RecordingClient {
                 calls: Arc::clone(&calls),
-                failure: None,
+                results: Mutex::new(VecDeque::new()),
             }),
         );
         let id = "network".parse().unwrap();
@@ -300,7 +311,7 @@ mod tests {
             vec![test_item("network", true)],
             Arc::new(RecordingClient {
                 calls: Arc::new(Mutex::new(Vec::new())),
-                failure: Some(LaunchFailure::BusUnavailable),
+                results: Mutex::new(VecDeque::from([Err(LaunchFailure::BusUnavailable)])),
             }),
         );
 
@@ -321,7 +332,6 @@ mod tests {
             short_label: id.chars().take(3).collect(),
             color: (0, 0, 0),
             auto_start,
-            source_path: format!("apps/{id}/launcher.json").into(),
         }
     }
 
@@ -330,7 +340,7 @@ mod tests {
             Vec::new(),
             Arc::new(RecordingClient {
                 calls: Arc::new(Mutex::new(Vec::new())),
-                failure: None,
+                results: Mutex::new(VecDeque::new()),
             }),
         )
     }

@@ -1,4 +1,4 @@
-use std::{fmt, path::PathBuf, str::FromStr};
+use std::{fmt, str::FromStr};
 
 use thiserror::Error;
 
@@ -76,7 +76,6 @@ pub struct LauncherDefinition {
     pub short_label: String,
     pub color: (u8, u8, u8),
     pub auto_start: bool,
-    pub source_path: PathBuf,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -86,7 +85,7 @@ pub struct LauncherEntry {
 }
 
 impl LauncherEntry {
-    pub fn new(definition: LauncherDefinition) -> Self {
+    pub(crate) fn new(definition: LauncherDefinition) -> Self {
         Self {
             definition,
             launch_state: LaunchState::Idle,

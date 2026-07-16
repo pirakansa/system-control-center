@@ -46,7 +46,8 @@ a substitute for the code; code and passing tests remain the source of truth.
 - Reserving display-area side padding before sizing content.
 - Building fixed systemd unit names only from validated IDs.
 - Processing launch requests sequentially and continuing after a failure.
-- Queuing automatic starts in display order.
+- Queuing only automatic-start apps in display order, preserving non-selected
+  apps as idle, and continuing with later apps after a classified failure.
 - Keeping app construction free of worker creation and start requests.
 - Running the automatic-start pass only once when explicitly started by the UI.
 - Ignoring duplicate manual requests while an app is starting.

@@ -64,8 +64,8 @@ uppercasing ASCII letters.
 
 ## Ordering
 
-Valid apps are sorted by case-insensitive `label`, then by source directory
-name. This display order is also the automatic-start queue order.
+Valid apps are sorted by case-insensitive `label`, then by validated `id`. This
+display order is also the automatic-start queue order.
 
 ## Error Boundary
 
