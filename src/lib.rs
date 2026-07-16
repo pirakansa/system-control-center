@@ -7,10 +7,7 @@ mod native;
 mod responsive;
 mod view;
 
-pub use app::{
-    SystemControlCenterApp, APP_ID, APP_TITLE, BUTTON_LABEL, CURSOR_PRIMING_ICON,
-    INITIAL_CONFIRMATION, STATUS_LABEL,
-};
+pub use app::{SystemControlCenterApp, APP_ID, APP_TITLE, CURSOR_PRIMING_ICON, STATUS_LABEL};
 pub use config::{
     load_startup_config_from_args, parse_startup_args, StartupArgs, StartupArgumentError,
     StartupConfig, StartupConfigError,

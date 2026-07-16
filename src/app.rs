@@ -9,12 +9,9 @@ use crate::launcher::{
 pub const APP_ID: &str = "system-control-center";
 pub const APP_TITLE: &str = "System Control Center";
 pub const STATUS_LABEL: &str = "System control center is running.";
-pub const BUTTON_LABEL: &str = "Confirm control action";
-pub const INITIAL_CONFIRMATION: &str = "No control action has been confirmed yet.";
 pub const CURSOR_PRIMING_ICON: egui::CursorIcon = egui::CursorIcon::Crosshair;
 
 pub struct SystemControlCenterApp {
-    button_presses: u32,
     cursor_primed: bool,
     launcher_items: Vec<LauncherItem>,
     launch_worker: LaunchWorker,
@@ -43,7 +40,6 @@ impl SystemControlCenterApp {
     ) -> Self {
         let launch_worker = LaunchWorker::spawn(client);
         let mut app = Self {
-            button_presses: 0,
             cursor_primed: false,
             launcher_items,
             launch_worker,
@@ -60,20 +56,12 @@ impl SystemControlCenterApp {
         app
     }
 
-    pub fn button_presses(&self) -> u32 {
-        self.button_presses
-    }
-
     pub fn cursor_primed(&self) -> bool {
         self.cursor_primed
     }
 
     pub fn launcher_items(&self) -> &[LauncherItem] {
         &self.launcher_items
-    }
-
-    pub fn register_button_press(&mut self) {
-        self.button_presses += 1;
     }
 
     pub fn request_app_start(&mut self, id: &AppId) -> bool {
@@ -132,14 +120,6 @@ impl SystemControlCenterApp {
         self.cursor_primed = true;
         true
     }
-
-    pub fn confirmation_text(&self) -> String {
-        match self.button_presses {
-            0 => INITIAL_CONFIRMATION.to_owned(),
-            1 => "Control action confirmed 1 time.".to_owned(),
-            count => format!("Control action confirmed {count} times."),
-        }
-    }
 }
 
 impl Default for SystemControlCenterApp {
@@ -161,23 +141,10 @@ mod tests {
     use std::sync::Mutex;
 
     #[test]
-    fn starts_without_confirmed_actions() {
+    fn starts_without_priming_the_cursor() {
         let app = empty_test_app();
 
-        assert_eq!(app.button_presses(), 0);
-        assert_eq!(app.confirmation_text(), INITIAL_CONFIRMATION);
         assert!(!app.cursor_primed());
-    }
-
-    #[test]
-    fn formats_singular_and_plural_confirmation_text() {
-        let mut app = empty_test_app();
-
-        app.register_button_press();
-        assert_eq!(app.confirmation_text(), "Control action confirmed 1 time.");
-
-        app.register_button_press();
-        assert_eq!(app.confirmation_text(), "Control action confirmed 2 times.");
     }
 
     #[test]

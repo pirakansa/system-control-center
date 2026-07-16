@@ -51,6 +51,9 @@ a substitute for the code; code and passing tests remain the source of truth.
 - Classifying systemd unit errors, request errors, and job completion results
   without connecting to the system bus.
 - Keeping the systemd start mode at `replace` and job timeout at 30 seconds.
+- Ignoring unrelated systemd job completions before matching the requested job.
+- Handling matching job success, matching job failure, signal decode failure,
+  completion stream termination, and timeout with fake streams and timers.
 
 `src/fonts.rs` covers:
 
@@ -64,8 +67,6 @@ a substitute for the code; code and passing tests remain the source of truth.
 
 - Public application title and application ID constants.
 - Native window title, application ID, and fullscreen mode in `native_options`.
-- Initial app state before any confirmed action.
-- Confirmation count changes after button presses.
 - Cursor priming waits for a known pointer position.
 - Cursor priming runs only once after the pointer is known.
 - Cursor priming uses a non-default cursor icon.

@@ -130,7 +130,7 @@ mod systemd {
         let proxy = SystemdManagerProxy::new(&connection)
             .await
             .map_err(|_| LaunchFailure::BusUnavailable)?;
-        let mut job_removed = proxy
+        let job_removed = proxy
             .receive_job_removed()
             .await
             .map_err(|_| LaunchFailure::BusUnavailable)?;
@@ -145,21 +145,51 @@ mod systemd {
             .await
             .map_err(|error| classify_start_error(&error))?;
 
-        let wait_for_job = async {
-            while let Some(signal) = job_removed.next().await {
-                let args = signal.args().map_err(|_| LaunchFailure::JobFailed)?;
-                if args.job().as_str() == job.as_str() {
-                    return classify_job_result(args.result());
+        let completions = job_removed.map(|signal| {
+            let args = signal.args().map_err(|_| LaunchFailure::JobFailed)?;
+            Ok(JobCompletion {
+                job: args.job().as_str().to_owned(),
+                result: (*args.result()).to_owned(),
+            })
+        });
+        wait_for_job_completion(
+            job.as_str(),
+            completions,
+            Timer::after(Duration::from_secs(SYSTEMD_JOB_TIMEOUT_SECONDS)),
+        )
+        .await
+    }
+
+    #[derive(Debug, PartialEq, Eq)]
+    struct JobCompletion {
+        job: String,
+        result: String,
+    }
+
+    async fn wait_for_job_completion<S, T>(
+        expected_job: &str,
+        mut completions: S,
+        timeout: T,
+    ) -> Result<(), LaunchFailure>
+    where
+        S: futures_lite::Stream<Item = Result<JobCompletion, LaunchFailure>> + Unpin,
+        T: std::future::Future,
+    {
+        let matching_completion = async {
+            while let Some(completion) = completions.next().await {
+                let completion = completion?;
+                if completion.job == expected_job {
+                    return classify_job_result(&completion.result);
                 }
             }
             Err(LaunchFailure::JobFailed)
         };
         let timeout = async {
-            Timer::after(Duration::from_secs(SYSTEMD_JOB_TIMEOUT_SECONDS)).await;
+            timeout.await;
             Err(LaunchFailure::TimedOut)
         };
 
-        future::race(wait_for_job, timeout).await
+        future::race(matching_completion, timeout).await
     }
 
     fn classify_start_error(error: &zbus::Error) -> LaunchFailure {
@@ -189,6 +219,9 @@ mod systemd {
     #[cfg(test)]
     mod tests {
         use super::*;
+        use std::future;
+
+        use futures_lite::stream;
 
         #[test]
         fn classifies_successful_and_failed_job_results() {
@@ -220,6 +253,81 @@ mod systemd {
         fn keeps_start_mode_and_timeout_fixed() {
             assert_eq!(SYSTEMD_START_MODE, "replace");
             assert_eq!(SYSTEMD_JOB_TIMEOUT_SECONDS, 30);
+        }
+
+        #[test]
+        fn ignores_other_jobs_before_accepting_the_expected_job() {
+            let completions = stream::iter([
+                Ok(completion("/job/other", "failed")),
+                Ok(completion("/job/expected", "done")),
+            ]);
+
+            let result = async_io::block_on(wait_for_job_completion(
+                "/job/expected",
+                completions,
+                future::pending::<()>(),
+            ));
+
+            assert_eq!(result, Ok(()));
+        }
+
+        #[test]
+        fn reports_failure_for_the_expected_job() {
+            let completions = stream::iter([Ok(completion("/job/expected", "dependency"))]);
+
+            let result = async_io::block_on(wait_for_job_completion(
+                "/job/expected",
+                completions,
+                future::pending::<()>(),
+            ));
+
+            assert_eq!(result, Err(LaunchFailure::JobFailed));
+        }
+
+        #[test]
+        fn reports_failure_when_the_completion_stream_ends() {
+            let completions = stream::empty();
+
+            let result = async_io::block_on(wait_for_job_completion(
+                "/job/expected",
+                completions,
+                future::pending::<()>(),
+            ));
+
+            assert_eq!(result, Err(LaunchFailure::JobFailed));
+        }
+
+        #[test]
+        fn reports_signal_decode_failures() {
+            let completions = stream::iter([Err(LaunchFailure::JobFailed)]);
+
+            let result = async_io::block_on(wait_for_job_completion(
+                "/job/expected",
+                completions,
+                future::pending::<()>(),
+            ));
+
+            assert_eq!(result, Err(LaunchFailure::JobFailed));
+        }
+
+        #[test]
+        fn reports_timeout_without_waiting_for_a_real_timer() {
+            let completions = stream::pending();
+
+            let result = async_io::block_on(wait_for_job_completion(
+                "/job/expected",
+                completions,
+                future::ready(()),
+            ));
+
+            assert_eq!(result, Err(LaunchFailure::TimedOut));
+        }
+
+        fn completion(job: &str, result: &str) -> JobCompletion {
+            JobCompletion {
+                job: job.to_owned(),
+                result: result.to_owned(),
+            }
         }
     }
 }

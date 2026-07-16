@@ -2,7 +2,7 @@ use eframe::egui;
 use std::sync::Arc;
 use system_control_center::{
     fonts, native_options, AppId, AppLaunchClient, LaunchFailure, SystemControlCenterApp, APP_ID,
-    APP_TITLE, CURSOR_PRIMING_ICON, INITIAL_CONFIRMATION,
+    APP_TITLE, CURSOR_PRIMING_ICON,
 };
 
 struct FakeLaunchClient;
@@ -47,25 +47,6 @@ fn it_sets_the_native_fullscreen_mode() {
     let options = native_options(true);
 
     assert_eq!(options.viewport.fullscreen, Some(true));
-}
-
-#[test]
-fn it_starts_without_a_confirmed_button_press() {
-    let app = test_app();
-
-    assert_eq!(app.button_presses(), 0);
-    assert_eq!(app.confirmation_text(), INITIAL_CONFIRMATION);
-}
-
-#[test]
-fn it_records_button_press_confirmation() {
-    let mut app = test_app();
-
-    app.register_button_press();
-    app.register_button_press();
-
-    assert_eq!(app.button_presses(), 2);
-    assert_eq!(app.confirmation_text(), "Control action confirmed 2 times.");
 }
 
 #[test]
