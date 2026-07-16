@@ -20,7 +20,7 @@ tasks:
 
   build:
     depends_on: [assets]
-    run: cargo build --locked
+    run: cargo build
     desc: Build debug artifacts
 
   run:
