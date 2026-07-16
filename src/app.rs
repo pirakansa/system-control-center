@@ -312,10 +312,6 @@ mod tests {
             app.launcher_entries()[0].launch_state(),
             LaunchState::Failed(LaunchFailure::BusUnavailable)
         );
-        assert_eq!(
-            app.launcher_entries()[0].launch_state().status_text(),
-            Some("Bus unavailable")
-        );
     }
 
     fn test_item(id: &str, auto_start: bool) -> LauncherDefinition {

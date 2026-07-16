@@ -1,8 +1,8 @@
 use eframe::egui;
 
 use super::{
-    launcher_grid_columns, launcher_grid_width, AppId, LaunchState, LauncherDefinition,
-    LauncherEntry, LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE, LAUNCHER_TILE_HEIGHT,
+    launcher_grid_columns, launcher_grid_width, AppId, LaunchFailure, LaunchState,
+    LauncherDefinition, LauncherEntry, LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE, LAUNCHER_TILE_HEIGHT,
     LAUNCHER_TILE_WIDTH,
 };
 
@@ -81,7 +81,7 @@ fn show_launcher_tile(ui: &mut egui::Ui, entry: &LauncherEntry) -> egui::Respons
             ui.visuals().text_color(),
         );
 
-        if let Some(status) = entry.launch_state().status_text() {
+        if let Some(status) = launch_status_text(entry.launch_state()) {
             let status_color = match entry.launch_state() {
                 LaunchState::Failed(_) => ui.visuals().error_fg_color,
                 LaunchState::Accepted => egui::Color32::from_rgb(30, 140, 70),
@@ -98,4 +98,53 @@ fn show_launcher_tile(ui: &mut egui::Ui, entry: &LauncherEntry) -> egui::Respons
     }
 
     response
+}
+
+fn launch_status_text(state: LaunchState) -> Option<&'static str> {
+    match state {
+        LaunchState::Idle => None,
+        LaunchState::Starting => Some("Starting"),
+        LaunchState::Accepted => Some("Started"),
+        LaunchState::Failed(failure) => Some(launch_failure_text(failure)),
+    }
+}
+
+fn launch_failure_text(failure: LaunchFailure) -> &'static str {
+    match failure {
+        LaunchFailure::BusUnavailable => "Bus unavailable",
+        LaunchFailure::RequestRejected => "Request rejected",
+        LaunchFailure::UnitUnavailable => "Service unavailable",
+        LaunchFailure::JobFailed => "Start failed",
+        LaunchFailure::TimedOut => "Start timed out",
+        LaunchFailure::WorkerUnavailable => "Starter unavailable",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_launch_states_to_tile_status_text() {
+        assert_eq!(launch_status_text(LaunchState::Idle), None);
+        assert_eq!(launch_status_text(LaunchState::Starting), Some("Starting"));
+        assert_eq!(launch_status_text(LaunchState::Accepted), Some("Started"));
+    }
+
+    #[test]
+    fn maps_launch_failures_to_classified_tile_status_text() {
+        for (failure, expected) in [
+            (LaunchFailure::BusUnavailable, "Bus unavailable"),
+            (LaunchFailure::RequestRejected, "Request rejected"),
+            (LaunchFailure::UnitUnavailable, "Service unavailable"),
+            (LaunchFailure::JobFailed, "Start failed"),
+            (LaunchFailure::TimedOut, "Start timed out"),
+            (LaunchFailure::WorkerUnavailable, "Starter unavailable"),
+        ] {
+            assert_eq!(
+                launch_status_text(LaunchState::Failed(failure)),
+                Some(expected)
+            );
+        }
+    }
 }

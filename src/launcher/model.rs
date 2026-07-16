@@ -60,19 +60,6 @@ pub enum LaunchFailure {
     WorkerUnavailable,
 }
 
-impl LaunchFailure {
-    pub fn message(self) -> &'static str {
-        match self {
-            Self::BusUnavailable => "Bus unavailable",
-            Self::RequestRejected => "Request rejected",
-            Self::UnitUnavailable => "Service unavailable",
-            Self::JobFailed => "Start failed",
-            Self::TimedOut => "Start timed out",
-            Self::WorkerUnavailable => "Starter unavailable",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum LaunchState {
     #[default]
@@ -80,17 +67,6 @@ pub enum LaunchState {
     Starting,
     Accepted,
     Failed(LaunchFailure),
-}
-
-impl LaunchState {
-    pub fn status_text(self) -> Option<&'static str> {
-        match self {
-            Self::Idle => None,
-            Self::Starting => Some("Starting"),
-            Self::Accepted => Some("Started"),
-            Self::Failed(failure) => Some(failure.message()),
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

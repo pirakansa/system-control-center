@@ -18,8 +18,6 @@ pub use storage::{
     LauncherLoadError, DEFAULT_LAUNCHER_APPS_DIR, LAUNCHER_FILE_NAME,
 };
 
-pub use launch::{
-    default_launch_client, AppLaunchClient, LaunchResult, LaunchWorker, StdoutLaunchClient,
-    SYSTEMD_JOB_TIMEOUT_SECONDS, SYSTEMD_START_MODE,
-};
+pub use launch::AppLaunchClient;
+pub(crate) use launch::{default_launch_client, LaunchWorker};
 pub(crate) use view::show_launcher_grid;

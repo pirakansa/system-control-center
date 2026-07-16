@@ -5,10 +5,12 @@ use std::{
 
 use super::{AppId, LaunchFailure};
 
-pub const SYSTEMD_START_MODE: &str = "replace";
-pub const SYSTEMD_JOB_TIMEOUT_SECONDS: u64 = 30;
+#[cfg(feature = "systemd-dbus")]
+const SYSTEMD_START_MODE: &str = "replace";
+#[cfg(feature = "systemd-dbus")]
+const SYSTEMD_JOB_TIMEOUT_SECONDS: u64 = 30;
 
-pub fn default_launch_client() -> Arc<dyn AppLaunchClient> {
+pub(crate) fn default_launch_client() -> Arc<dyn AppLaunchClient> {
     #[cfg(feature = "systemd-dbus")]
     {
         Arc::new(systemd::SystemdLaunchClient)
@@ -24,8 +26,10 @@ pub trait AppLaunchClient: Send + Sync + 'static {
 }
 
 #[derive(Debug, Default)]
-pub struct StdoutLaunchClient;
+#[cfg(not(feature = "systemd-dbus"))]
+struct StdoutLaunchClient;
 
+#[cfg(not(feature = "systemd-dbus"))]
 impl AppLaunchClient for StdoutLaunchClient {
     fn start(&self, id: &AppId) -> Result<(), LaunchFailure> {
         println!("{}", id.systemd_unit_name());
@@ -34,18 +38,18 @@ impl AppLaunchClient for StdoutLaunchClient {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LaunchResult {
-    pub id: AppId,
-    pub result: Result<(), LaunchFailure>,
+pub(crate) struct LaunchResult {
+    pub(crate) id: AppId,
+    pub(crate) result: Result<(), LaunchFailure>,
 }
 
-pub struct LaunchWorker {
+pub(crate) struct LaunchWorker {
     requests: mpsc::Sender<AppId>,
     results: mpsc::Receiver<LaunchResult>,
 }
 
 impl LaunchWorker {
-    pub fn spawn(client: Arc<dyn AppLaunchClient>) -> Self {
+    pub(crate) fn spawn(client: Arc<dyn AppLaunchClient>) -> Self {
         let (request_sender, request_receiver) = mpsc::channel::<AppId>();
         let (result_sender, result_receiver) = mpsc::channel::<LaunchResult>();
 
@@ -68,13 +72,13 @@ impl LaunchWorker {
         }
     }
 
-    pub fn request(&self, id: AppId) -> Result<(), LaunchFailure> {
+    pub(crate) fn request(&self, id: AppId) -> Result<(), LaunchFailure> {
         self.requests
             .send(id)
             .map_err(|_| LaunchFailure::WorkerUnavailable)
     }
 
-    pub fn try_result(&self) -> Result<Option<LaunchResult>, LaunchFailure> {
+    pub(crate) fn try_result(&self) -> Result<Option<LaunchResult>, LaunchFailure> {
         match self.results.try_recv() {
             Ok(result) => Ok(Some(result)),
             Err(mpsc::TryRecvError::Empty) => Ok(None),
