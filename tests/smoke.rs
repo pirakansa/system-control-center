@@ -14,7 +14,10 @@ impl AppLaunchClient for FakeLaunchClient {
 }
 
 fn test_app() -> SystemControlCenterApp {
-    SystemControlCenterApp::with_launcher_items_and_client(Vec::new(), Arc::new(FakeLaunchClient))
+    SystemControlCenterApp::with_launcher_definitions_and_client(
+        Vec::new(),
+        Arc::new(FakeLaunchClient),
+    )
 }
 
 #[test]

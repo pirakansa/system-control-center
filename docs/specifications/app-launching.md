@@ -114,7 +114,9 @@ queues one request. Selecting it again while `Starting` does nothing. Completion
 results are collected on the UI thread without blocking and transition the app
 to `Accepted` or `Failed`.
 
-After discovery, every `auto_start = true` app is queued once in display order.
+On the first UI update after discovery, every `auto_start = true` app is queued
+once in display order. Constructing the app alone does not create a worker or
+send a start request.
 Manual and automatic starts use the same validation, unit construction, client,
 queue, and state transitions. One worker processes the FIFO queue sequentially.
 A failed automatic start does not stop later requests, and the control center

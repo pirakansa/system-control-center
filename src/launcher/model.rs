@@ -94,14 +94,40 @@ impl LaunchState {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LauncherItem {
+pub struct LauncherDefinition {
     pub id: AppId,
     pub label: String,
     pub short_label: String,
     pub color: (u8, u8, u8),
     pub auto_start: bool,
     pub source_path: PathBuf,
-    pub launch_state: LaunchState,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LauncherEntry {
+    definition: LauncherDefinition,
+    launch_state: LaunchState,
+}
+
+impl LauncherEntry {
+    pub fn new(definition: LauncherDefinition) -> Self {
+        Self {
+            definition,
+            launch_state: LaunchState::Idle,
+        }
+    }
+
+    pub fn definition(&self) -> &LauncherDefinition {
+        &self.definition
+    }
+
+    pub fn launch_state(&self) -> LaunchState {
+        self.launch_state
+    }
+
+    pub(crate) fn set_launch_state(&mut self, launch_state: LaunchState) {
+        self.launch_state = launch_state;
+    }
 }
 
 #[cfg(test)]

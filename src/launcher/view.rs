@@ -1,11 +1,12 @@
 use eframe::egui;
 
 use super::{
-    launcher_grid_columns, launcher_grid_width, AppId, LaunchState, LauncherItem,
-    LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE, LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
+    launcher_grid_columns, launcher_grid_width, AppId, LaunchState, LauncherDefinition,
+    LauncherEntry, LAUNCHER_GRID_GAP, LAUNCHER_ICON_SIZE, LAUNCHER_TILE_HEIGHT,
+    LAUNCHER_TILE_WIDTH,
 };
 
-pub(crate) fn show_launcher_grid(ui: &mut egui::Ui, items: &[LauncherItem]) -> Option<AppId> {
+pub(crate) fn show_launcher_grid(ui: &mut egui::Ui, entries: &[LauncherEntry]) -> Option<AppId> {
     let columns = launcher_grid_columns(ui.available_width());
     let mut activated_item = None;
 
@@ -18,9 +19,9 @@ pub(crate) fn show_launcher_grid(ui: &mut egui::Ui, items: &[LauncherItem]) -> O
                     .num_columns(columns)
                     .spacing(egui::vec2(LAUNCHER_GRID_GAP, 22.0))
                     .show(ui, |ui| {
-                        for (index, item) in items.iter().enumerate() {
-                            if show_launcher_tile(ui, item).clicked() {
-                                activated_item = Some(item.id.clone());
+                        for (index, entry) in entries.iter().enumerate() {
+                            if show_launcher_tile(ui, entry).clicked() {
+                                activated_item = Some(entry.definition().id.clone());
                             }
 
                             if (index + 1) % columns == 0 {
@@ -35,13 +36,14 @@ pub(crate) fn show_launcher_grid(ui: &mut egui::Ui, items: &[LauncherItem]) -> O
     activated_item
 }
 
-fn launcher_icon_color(item: &LauncherItem) -> egui::Color32 {
-    let (red, green, blue) = item.color;
+fn launcher_icon_color(definition: &LauncherDefinition) -> egui::Color32 {
+    let (red, green, blue) = definition.color;
 
     egui::Color32::from_rgb(red, green, blue)
 }
 
-fn show_launcher_tile(ui: &mut egui::Ui, item: &LauncherItem) -> egui::Response {
+fn show_launcher_tile(ui: &mut egui::Ui, entry: &LauncherEntry) -> egui::Response {
+    let definition = entry.definition();
     let tile_size = egui::vec2(LAUNCHER_TILE_WIDTH, LAUNCHER_TILE_HEIGHT);
     let (rect, response) = ui.allocate_exact_size(tile_size, egui::Sense::click());
 
@@ -57,12 +59,12 @@ fn show_launcher_tile(ui: &mut egui::Ui, item: &LauncherItem) -> egui::Response 
             egui::pos2(rect.center().x - LAUNCHER_ICON_SIZE / 2.0, rect.top() + 8.0),
             egui::vec2(LAUNCHER_ICON_SIZE, LAUNCHER_ICON_SIZE),
         );
-        painter.rect_filled(icon_rect, 16.0, launcher_icon_color(item));
+        painter.rect_filled(icon_rect, 16.0, launcher_icon_color(definition));
 
         painter.text(
             icon_rect.center(),
             egui::Align2::CENTER_CENTER,
-            &item.short_label,
+            &definition.short_label,
             egui::FontId::proportional(17.0),
             egui::Color32::WHITE,
         );
@@ -74,13 +76,13 @@ fn show_launcher_tile(ui: &mut egui::Ui, item: &LauncherItem) -> egui::Response 
         painter.text(
             label_rect.center_top(),
             egui::Align2::CENTER_TOP,
-            &item.label,
+            &definition.label,
             egui::FontId::proportional(13.0),
             ui.visuals().text_color(),
         );
 
-        if let Some(status) = item.launch_state.status_text() {
-            let status_color = match item.launch_state {
+        if let Some(status) = entry.launch_state().status_text() {
+            let status_color = match entry.launch_state() {
                 LaunchState::Failed(_) => ui.visuals().error_fg_color,
                 LaunchState::Accepted => egui::Color32::from_rgb(30, 140, 70),
                 LaunchState::Idle | LaunchState::Starting => ui.visuals().weak_text_color(),

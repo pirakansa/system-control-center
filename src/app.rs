@@ -2,8 +2,8 @@ use eframe::egui;
 use std::{path::Path, sync::Arc};
 
 use crate::launcher::{
-    self, default_launch_client, AppId, AppLaunchClient, LaunchState, LaunchWorker, LauncherItem,
-    LauncherLoadError,
+    self, default_launch_client, AppId, AppLaunchClient, LaunchState, LaunchWorker,
+    LauncherDefinition, LauncherEntry, LauncherLoadError,
 };
 
 pub const APP_ID: &str = "system-control-center";
@@ -13,13 +13,15 @@ pub const CURSOR_PRIMING_ICON: egui::CursorIcon = egui::CursorIcon::Crosshair;
 
 pub struct SystemControlCenterApp {
     cursor_primed: bool,
-    launcher_items: Vec<LauncherItem>,
-    launch_worker: LaunchWorker,
+    launcher_entries: Vec<LauncherEntry>,
+    launch_client: Option<Arc<dyn AppLaunchClient>>,
+    launch_worker: Option<LaunchWorker>,
+    auto_start_queued: bool,
 }
 
 impl SystemControlCenterApp {
     pub fn new() -> Self {
-        Self::with_launcher_items_and_client(
+        Self::with_launcher_definitions_and_client(
             launcher::load_default_launcher_items().unwrap_or_default(),
             default_launch_client(),
         )
@@ -28,88 +30,117 @@ impl SystemControlCenterApp {
     pub fn new_with_launcher_apps_dir(
         directory: impl AsRef<Path>,
     ) -> Result<Self, LauncherLoadError> {
-        Ok(Self::with_launcher_items_and_client(
+        Ok(Self::with_launcher_definitions_and_client(
             launcher::load_launcher_items_from_dir(directory)?,
             default_launch_client(),
         ))
     }
 
-    pub fn with_launcher_items_and_client(
-        launcher_items: Vec<LauncherItem>,
+    pub fn with_launcher_definitions_and_client(
+        launcher_definitions: Vec<LauncherDefinition>,
         client: Arc<dyn AppLaunchClient>,
     ) -> Self {
-        let launch_worker = LaunchWorker::spawn(client);
-        let mut app = Self {
+        Self {
             cursor_primed: false,
-            launcher_items,
-            launch_worker,
-        };
-        let auto_start_ids = app
-            .launcher_items
+            launcher_entries: launcher_definitions
+                .into_iter()
+                .map(LauncherEntry::new)
+                .collect(),
+            launch_client: Some(client),
+            launch_worker: None,
+            auto_start_queued: false,
+        }
+    }
+
+    pub fn queue_auto_start_once(&mut self) {
+        if self.auto_start_queued {
+            return;
+        }
+        self.auto_start_queued = true;
+
+        let auto_start_ids = self
+            .launcher_entries
             .iter()
-            .filter(|item| item.auto_start)
-            .map(|item| item.id.clone())
+            .filter(|entry| entry.definition().auto_start)
+            .map(|entry| entry.definition().id.clone())
             .collect::<Vec<_>>();
         for id in auto_start_ids {
-            app.request_app_start(&id);
+            self.request_app_start(&id);
         }
-        app
     }
 
     pub fn cursor_primed(&self) -> bool {
         self.cursor_primed
     }
 
-    pub fn launcher_items(&self) -> &[LauncherItem] {
-        &self.launcher_items
+    pub fn launcher_entries(&self) -> &[LauncherEntry] {
+        &self.launcher_entries
     }
 
     pub fn request_app_start(&mut self, id: &AppId) -> bool {
-        let Some(item) = self.launcher_items.iter_mut().find(|item| &item.id == id) else {
+        let Some(index) = self
+            .launcher_entries
+            .iter()
+            .position(|entry| &entry.definition().id == id)
+        else {
             return false;
         };
-        if item.launch_state == LaunchState::Starting {
+        if self.launcher_entries[index].launch_state() == LaunchState::Starting {
             return false;
         }
 
-        item.launch_state = LaunchState::Starting;
-        if let Err(failure) = self.launch_worker.request(id.clone()) {
-            item.launch_state = LaunchState::Failed(failure);
+        self.launcher_entries[index].set_launch_state(LaunchState::Starting);
+        let result = self.launch_worker().request(id.clone());
+        if let Err(failure) = result {
+            self.launcher_entries[index].set_launch_state(LaunchState::Failed(failure));
         }
         true
     }
 
+    fn launch_worker(&mut self) -> &LaunchWorker {
+        self.launch_worker.get_or_insert_with(|| {
+            let client = self
+                .launch_client
+                .take()
+                .expect("launch client should exist before worker creation");
+            LaunchWorker::spawn(client)
+        })
+    }
+
     pub fn collect_launch_results(&mut self) {
+        let Some(worker) = &self.launch_worker else {
+            return;
+        };
         loop {
-            let completion = match self.launch_worker.try_result() {
+            let completion = match worker.try_result() {
                 Ok(Some(completion)) => completion,
                 Ok(None) => break,
                 Err(failure) => {
-                    for item in &mut self.launcher_items {
-                        if item.launch_state == LaunchState::Starting {
-                            item.launch_state = LaunchState::Failed(failure);
+                    for entry in &mut self.launcher_entries {
+                        if entry.launch_state() == LaunchState::Starting {
+                            entry.set_launch_state(LaunchState::Failed(failure));
                         }
                     }
                     break;
                 }
             };
-            if let Some(item) = self
-                .launcher_items
+            if let Some(entry) = self
+                .launcher_entries
                 .iter_mut()
-                .find(|item| item.id == completion.id)
+                .find(|entry| entry.definition().id == completion.id)
             {
-                item.launch_state = match completion.result {
+                entry.set_launch_state(match completion.result {
                     Ok(()) => LaunchState::Accepted,
                     Err(failure) => LaunchState::Failed(failure),
-                };
+                });
             }
         }
     }
 
     pub fn has_starting_apps(&self) -> bool {
-        self.launcher_items
+        self.launcher_entries
             .iter()
-            .any(|item| item.launch_state == LaunchState::Starting)
+            .any(|entry| entry.launch_state() == LaunchState::Starting)
     }
 
     pub fn prime_cursor_if_pointer_known(&mut self, pointer_known: bool) -> bool {
@@ -160,7 +191,7 @@ mod tests {
     }
 
     #[test]
-    fn starts_with_launcher_items_from_configured_directory() {
+    fn starts_with_launcher_definitions_from_configured_directory() {
         let directory = create_test_dir("configured");
         let app_directory = directory.join("network");
         std::fs::create_dir(&app_directory).expect("app directory should be created");
@@ -173,20 +204,20 @@ mod tests {
         let app = SystemControlCenterApp::new_with_launcher_apps_dir(&directory)
             .expect("configured launcher directory should load");
 
-        assert_eq!(app.launcher_items().len(), 1);
-        assert_eq!(app.launcher_items()[0].label, "Network");
+        assert_eq!(app.launcher_entries().len(), 1);
+        assert_eq!(app.launcher_entries()[0].definition().label, "Network");
 
         remove_test_dir(directory);
     }
 
     #[test]
-    fn starts_with_empty_launcher_items_for_missing_configured_directory() {
+    fn starts_with_empty_launcher_definitions_for_missing_configured_directory() {
         let directory = unique_test_path("missing-configured");
 
         let app = SystemControlCenterApp::new_with_launcher_apps_dir(directory)
             .expect("missing launcher directory should be allowed");
 
-        assert!(app.launcher_items().is_empty());
+        assert!(app.launcher_entries().is_empty());
     }
 
     #[test]
@@ -220,7 +251,7 @@ mod tests {
     fn auto_starts_selected_apps_in_display_order_and_updates_states() {
         let calls = Arc::new(Mutex::new(Vec::new()));
         let items = vec![test_item("audio", true), test_item("network", true)];
-        let mut app = SystemControlCenterApp::with_launcher_items_and_client(
+        let mut app = SystemControlCenterApp::with_launcher_definitions_and_client(
             items,
             Arc::new(RecordingClient {
                 calls: Arc::clone(&calls),
@@ -228,19 +259,25 @@ mod tests {
             }),
         );
 
+        assert!(calls.lock().unwrap().is_empty());
+        assert!(app.launch_worker.is_none());
+        app.queue_auto_start_once();
+        assert!(app.launch_worker.is_some());
+        app.queue_auto_start_once();
+
         wait_for_results(&mut app);
 
         assert_eq!(*calls.lock().unwrap(), ["audio", "network"]);
         assert!(app
-            .launcher_items()
+            .launcher_entries()
             .iter()
-            .all(|item| item.launch_state == LaunchState::Accepted));
+            .all(|entry| entry.launch_state() == LaunchState::Accepted));
     }
 
     #[test]
     fn ignores_duplicate_requests_while_an_app_is_starting() {
         let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut app = SystemControlCenterApp::with_launcher_items_and_client(
+        let mut app = SystemControlCenterApp::with_launcher_definitions_and_client(
             vec![test_item("network", false)],
             Arc::new(RecordingClient {
                 calls: Arc::clone(&calls),
@@ -259,7 +296,7 @@ mod tests {
 
     #[test]
     fn exposes_classified_client_failures_in_app_state() {
-        let mut app = SystemControlCenterApp::with_launcher_items_and_client(
+        let mut app = SystemControlCenterApp::with_launcher_definitions_and_client(
             vec![test_item("network", true)],
             Arc::new(RecordingClient {
                 calls: Arc::new(Mutex::new(Vec::new())),
@@ -267,32 +304,33 @@ mod tests {
             }),
         );
 
+        app.queue_auto_start_once();
+
         wait_for_results(&mut app);
 
         assert_eq!(
-            app.launcher_items()[0].launch_state,
+            app.launcher_entries()[0].launch_state(),
             LaunchState::Failed(LaunchFailure::BusUnavailable)
         );
         assert_eq!(
-            app.launcher_items()[0].launch_state.status_text(),
+            app.launcher_entries()[0].launch_state().status_text(),
             Some("Bus unavailable")
         );
     }
 
-    fn test_item(id: &str, auto_start: bool) -> LauncherItem {
-        LauncherItem {
+    fn test_item(id: &str, auto_start: bool) -> LauncherDefinition {
+        LauncherDefinition {
             id: id.parse().unwrap(),
             label: id.to_owned(),
             short_label: id.chars().take(3).collect(),
             color: (0, 0, 0),
             auto_start,
             source_path: format!("apps/{id}/launcher.json").into(),
-            launch_state: LaunchState::Idle,
         }
     }
 
     fn empty_test_app() -> SystemControlCenterApp {
-        SystemControlCenterApp::with_launcher_items_and_client(
+        SystemControlCenterApp::with_launcher_definitions_and_client(
             Vec::new(),
             Arc::new(RecordingClient {
                 calls: Arc::new(Mutex::new(Vec::new())),

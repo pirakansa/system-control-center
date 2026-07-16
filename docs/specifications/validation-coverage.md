@@ -47,6 +47,8 @@ a substitute for the code; code and passing tests remain the source of truth.
 - Building fixed systemd unit names only from validated IDs.
 - Processing launch requests sequentially and continuing after a failure.
 - Queuing automatic starts in display order.
+- Keeping app construction free of worker creation and start requests.
+- Running the automatic-start pass only once when explicitly started by the UI.
 - Ignoring duplicate manual requests while an app is starting.
 - Classifying systemd unit errors, request errors, and job completion results
   without connecting to the system bus.

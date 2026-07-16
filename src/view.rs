@@ -14,6 +14,7 @@ pub fn display_area_width(available_width: f32, max_content_width: f32) -> f32 {
 }
 
 pub(crate) fn show_control_center(app: &mut SystemControlCenterApp, ui: &mut egui::Ui) {
+    app.queue_auto_start_once();
     app.collect_launch_results();
     let (target_scale, max_content_width) = responsive::viewport_responsive_metrics(ui.ctx());
     responsive::apply_responsive_scale(ui.ctx(), target_scale);
@@ -26,7 +27,7 @@ pub(crate) fn show_control_center(app: &mut SystemControlCenterApp, ui: &mut egu
                 ui.add_space(22.0);
             });
 
-            if let Some(id) = launcher::show_launcher_grid(ui, app.launcher_items()) {
+            if let Some(id) = launcher::show_launcher_grid(ui, app.launcher_entries()) {
                 app.request_app_start(&id);
             }
         });

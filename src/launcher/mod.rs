@@ -9,12 +9,12 @@ pub use layout::{
     LAUNCHER_TILE_HEIGHT, LAUNCHER_TILE_WIDTH,
 };
 pub use model::{
-    AppId, AppIdError, LaunchFailure, LaunchState, LauncherItem, DEFAULT_LAUNCHER_ICON_COLOR,
-    MAX_APP_ID_LENGTH,
+    AppId, AppIdError, LaunchFailure, LaunchState, LauncherDefinition, LauncherEntry,
+    DEFAULT_LAUNCHER_ICON_COLOR, MAX_APP_ID_LENGTH,
 };
 pub use storage::{
     default_launcher_apps_dir, load_default_launcher_items, load_launcher_item_from_file,
-    load_launcher_items_from_dir, parse_launcher_item_json, LauncherItemParseError,
+    load_launcher_items_from_dir, parse_launcher_item_json, LauncherDefinitionParseError,
     LauncherLoadError, DEFAULT_LAUNCHER_APPS_DIR, LAUNCHER_FILE_NAME,
 };
 
